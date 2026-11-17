@@ -60,6 +60,7 @@ import {
   publishedDate,
 } from "@/lib/performance";
 import { PublishedPlatforms, ObservationHistory } from "./published-platforms";
+import { ideaCalendarPlans } from "@/lib/calendar";
 import { InstagramSettings } from "./instagram-settings";
 import { TikTokSettings } from "./tiktok-settings";
 import { PerformanceTracker } from "./performance-tracker";
@@ -364,6 +365,9 @@ export default function Studio() {
     .sort((a, b) =>
       publishedDate(b, platform).localeCompare(publishedDate(a, platform)),
     );
+  const plannedIdeas = ideaCalendarPlans(
+    dataset?.ideas ?? [], dataset?.schedule ?? [], { platform, category, query },
+  );
   const start = days === "custom" ? from : dayAdd(today(), -Number(days) + 1),
     end = days === "custom" ? to : today();
   const { observed, points } = useMemo(
@@ -1567,6 +1571,21 @@ export default function Studio() {
                                   </span>
                                 </button>
                               ))}
+                              {plannedIdeas
+                                .filter(idea => idea.plannedDate === day)
+                                .map(idea => (
+                                  <button
+                                    className="calendar-event idea-planned-event"
+                                    key={"idea-" + idea.id}
+                                    aria-label={`Planned idea: ${idea.title}`}
+                                    onClick={() => setEditing({
+                                      entity: "ideas", record: idea, title: "The idea, in detail",
+                                    })}
+                                  >
+                                    <CalendarDays size={12} />
+                                    <span>{idea.title} · Planned idea</span>
+                                  </button>
+                                ))}
                               {posted.map((s) => (
                                 <button
                                   className="calendar-event posted-event"
@@ -1590,8 +1609,7 @@ export default function Studio() {
                         })}
                       </div>
                       <div className="chart-footer">
-                        Planned posts and actual publishing records are stored
-                        separately. ✓ indicates an actual published record.
+                        Planned ideas use Planned Date from your Ideas sheet. Click one to view its details; change its planned date in Google Sheets. Separate schedules remain editable here. ✓ indicates an actual published record.
                       </div>
                     </section>
                   </>

@@ -680,6 +680,37 @@ test('published card sync stops after an uncertain write without starting the ne
   expect(calls).toEqual(['instagram']);
 });
 
+test('calendar shows sheet planned ideas without writes, respects filters and avoids schedule duplicates',async({page})=>{
+  test.setTimeout(120000);
+  let writes=0;
+  await page.route('**/api/studio',async route=>{
+    if(route.request().method()!=='GET'){writes++;throw Error('Calendar must not write');}
+    const response=await route.fetch(), dataset=await response.json();
+    const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    const base={version:'one',platform:'All',category:'Work',status:'Idea',plannedDate:date};
+    await route.fulfill({json:{...dataset,mode:'live',writable:true,ideas:[
+      {...base,id:'planned',title:'Sheet calendar story'},
+      {...base,id:'scheduled',title:'Already scheduled'},
+      {...base,id:'cancelled',title:'Cancelled sheet plan',status:'Cancelled'},
+      {...base,id:'archived',title:'Archived sheet plan',archived:'true'},
+    ],videos:[],schedule:[{id:'s',version:'s1',contentId:'scheduled',title:'Already scheduled',date,time:'09:00',platform:'Instagram',status:'Scheduled'}]}});
+  });
+  await page.goto('/calendar');
+  await expect.poll(async()=> (await page.request.post('/api/session',{headers:{Origin:new URL(page.url()).origin},data:{password:process.env.E2E_PASSWORD || 'content-studio-local-2026'}})).status(),{timeout:70000,intervals:[10000]}).toBe(200);
+  await page.reload();
+  const plan=page.getByRole('button',{name:'Planned idea: Sheet calendar story',exact:true});
+  await expect(plan).toBeVisible({timeout:20000});
+  await expect(page.getByRole('button',{name:'Planned idea: Already scheduled',exact:true})).toHaveCount(0);
+  await expect(page.locator('.calendar-event')).toHaveCount(2);
+  await plan.click();await expect(page.getByLabel('Content title',{exact:true})).toHaveValue('Sheet calendar story');
+  await page.getByRole('button',{name:'Close dialog',exact:true}).click();expect(writes).toBe(0);
+  await page.getByLabel('Filter platform',{exact:true}).selectOption('TikTok');
+  await expect(page.locator('.idea-planned-event')).toHaveCount(2);
+  await page.setViewportSize({width:390,height:844});
+  await page.screenshot({path:'test-results/calendar-sheet-plans-mobile.png',fullPage:true});
+  expect(writes).toBe(0);
+});
+
 test('public policy pages are readable without exposing the workspace', async ({page, request}) => {
   await page.goto('/privacy');
   await expect(page.getByRole('heading',{name:'Privacy policy',exact:true})).toBeVisible();

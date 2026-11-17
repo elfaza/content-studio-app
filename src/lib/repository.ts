@@ -251,13 +251,18 @@ async function inspect(): Promise<Inspection> {
     validateHeaders(grid.headers, mapping);
     grid.rows.forEach((values, i) => {
       if (!values.some((x) => x !== "" && x !== null)) return;
-      const mapped = mapRow(grid.headers, values, mapping);
+      // Planned Date is optional and sheet-owned; do not add it to required/write mappings.
+      const mapped = mapRow(
+        grid.headers, values,
+        entity === "ideas" ? { ...mapping, "Planned Date": "plannedDate" } : mapping,
+      );
       for (const k of [
         "date",
         "igDate",
         "tiktokDate",
         "youtubeDate",
         "postedDate",
+        "plannedDate",
       ]) {
         if (mapped[k] && /^\d+(\.\d+)?$/.test(mapped[k]))
           mapped[k] = new Date(
@@ -328,6 +333,7 @@ async function inspect(): Promise<Inspection> {
       const record = {
         ...mapped,
         ...extras,
+        ...(entity === "ideas" ? { plannedDate: mapped.plannedDate ?? "" } : {}),
         id,
         version: hash([fp, entry?.extras ?? ""]),
       };
@@ -927,7 +933,8 @@ export async function save(
     const mappedKeys = Object.values(mapping);
     const extras = Object.fromEntries(
       Object.entries(record).filter(
-        ([k]) => !mappedKeys.includes(k) && !["id", "version"].includes(k),
+        ([k]) => !mappedKeys.includes(k) &&
+          !["id", "version", ...(entity === "ideas" ? ["plannedDate"] : [])].includes(k),
       ),
     );
     const metaValues = [

@@ -137,6 +137,34 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllEnvs());
 describe("Official Google adapter preservation", () => {
+  it("reads optional sheet planned dates, normalizes serial dates, and preserves the column when editing an idea", async () => {
+    const tab = tabs["Content Ideas"];
+    const serial = (Date.UTC(2026, 10, 17) - Date.UTC(1899, 11, 30)) / 86400000;
+    tab.headers.push("Planned Date");
+    tab.rows[0].push(serial);
+    const before = await readDataset();
+    expect(before.ideas[0].plannedDate).toBe("2026-11-17");
+    expect(mock.batchUpdate).not.toHaveBeenCalled();
+    await save("ideas", { ...before.ideas[0], title: "Renamed idea" });
+    const requests = contentRequests();
+    expect(
+      requests
+        .filter(
+          (r: {
+            updateCells?: {
+              range: { sheetId: number; startColumnIndex: number };
+            };
+          }) => r.updateCells?.range.sheetId === 1,
+        )
+        .every(
+          (r: { updateCells: { range: { startColumnIndex: number } } }) =>
+            r.updateCells.range.startColumnIndex !==
+            tab.headers.indexOf("Planned Date"),
+        ),
+    ).toBe(true);
+    expect(JSON.stringify(requests)).not.toContain('"plannedDate"');
+    expect(tab.rows[0].at(-1)).toBe(serial);
+  });
   it("refreshes only Instagram average watch time with correction history while preserving completion, duration and TikTok", async () => {
     tabs["Performance Tracker"].rows = [
       makeRow(snapshotFields, {
