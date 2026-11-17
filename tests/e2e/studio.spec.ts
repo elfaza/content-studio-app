@@ -711,6 +711,28 @@ test('calendar shows sheet planned ideas without writes, respects filters and av
   expect(writes).toBe(0);
 });
 
+test('legacy ready-to-shoot ideas appear in Filming and opening the editor does not save',async({page})=>{
+  test.setTimeout(120000);
+  let writes=0;
+  await page.route('**/api/studio',async route=>{
+    if(route.request().method()!=='GET'){writes++;throw Error('Opening must not save');}
+    const response=await route.fetch(), dataset=await response.json();
+    await route.fulfill({json:{...dataset,mode:'live',writable:true,ideas:[{id:'legacy-film',version:'v1',title:'Ready for recording',status:'Ready to shot',platform:'All'}]}});
+  });
+  await page.goto('/pipeline');
+  await expect.poll(async()=> (await page.request.post('/api/session',{headers:{Origin:new URL(page.url()).origin},data:{password:process.env.E2E_PASSWORD || 'content-studio-local-2026'}})).status(),{timeout:70000,intervals:[10000]}).toBe(200);
+  await page.reload();
+  const column=page.locator('.kanban-column').filter({has:page.getByRole('heading',{name:'Filming',exact:true})});
+  await expect(column.getByRole('heading',{name:'Ready for recording',exact:true})).toBeVisible({timeout:20000});
+  await expect(page.getByRole('heading',{name:'Ready to shot',exact:true})).toHaveCount(0);
+  await column.getByRole('button',{name:'Ready for recording',exact:false}).click();
+  const stageField=page.getByRole('combobox',{name:'Production stage',exact:true});
+  await expect(stageField).toHaveValue('Filming');
+  await expect(stageField.getByRole('option',{name:'Ready to shot',exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Close dialog',exact:true}).click();
+  expect(writes).toBe(0);
+});
+
 test('public policy pages are readable without exposing the workspace', async ({page, request}) => {
   await page.goto('/privacy');
   await expect(page.getByRole('heading',{name:'Privacy policy',exact:true})).toBeVisible();

@@ -54,6 +54,9 @@ export default function Editor({
     theme: "dark",
     timezone: "Asia/Jakarta",
     ...record,
+    ...(entity === "ideas" && record?.status && stage(record.status) === "Filming"
+      ? { status: "Filming" }
+      : {}),
     ...(lockedIdeaId ? { ideaId: lockedIdeaId } : {}),
   };
   const { register, handleSubmit, getValues, setValue, control } = useForm<
@@ -114,8 +117,8 @@ export default function Editor({
             {[
               ...new Set([
                 ...options,
-                ...(record?.[key] && !options.includes(record[key]!)
-                  ? [record[key]!]
+                ...(defaults[key] && !options.includes(defaults[key])
+                  ? [defaults[key]]
                   : []),
               ]),
             ].map((o) => (
@@ -368,6 +371,7 @@ export default function Editor({
             {field("status", "Production stage", [
               ...stages,
               ...(record?.status &&
+              stage(record.status) !== "Filming" &&
               !stages.includes(record.status as (typeof stages)[number])
                 ? [record.status]
                 : []),

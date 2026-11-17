@@ -19,6 +19,13 @@ const row = (v: Record<string, string>): RecordData => ({
   version: "v1",
   ...v,
 });
+it("merges legacy ready-to-shoot statuses into Filming while keeping publishing readiness separate", () => {
+  for (const value of ["Ready to shoot", "Ready to shot", " READY TO SHOOT ", "Ready  to  shoot"])
+    expect(stage(value)).toBe("Filming");
+  expect(stage("Filming")).toBe("Filming");
+  expect(stage("Ready")).toBe("Ready");
+  expect(stage("Idea")).toBe("Idea");
+});
 it("requires a trimmed reason for cancelled ideas and normalizes cancellation spelling", () => {
   expect(() =>
     validate("ideas", {

@@ -259,6 +259,7 @@ export function validate(
 }
 export function stage(status: string) {
   const s = status.toLowerCase().trim();
+  if (/^ready\s+to\s+(shoot|shot)$/.test(s)) return "Filming";
   if (["posted", "published", "done"].includes(s)) return "Published";
   if (s === "canceled" || s === "cancelled") return "Cancelled";
   if (s === "ideas" || s === "new") return "Idea";
