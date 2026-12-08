@@ -687,6 +687,7 @@ it("fetches metrics only for the selected Instagram post and still checks duplic
   });
   const result = await collectInstagram(videos, "v1");
   expect(result.observations.map((s) => s.videoId)).toEqual(["v1"]);
+  expect(result.observations[0].metrics.reposts).toBe("50");
   expect(result.unmatched).toEqual([]);
   await expect(
     collectInstagram([videos[0], { ...videos[0], id: "duplicate" }], "v0"),

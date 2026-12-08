@@ -212,6 +212,7 @@ export async function collectInstagram(videos: RecordData[], videoId?: string) {
       ["views", "views"],
       ["shares", "shares"],
       ["saved", "saves"],
+      ["reposts", "reposts"],
       ...(media.media_product_type === "REELS"
         ? [["ig_reels_avg_watch_time", "avgWatch"]]
         : []),
