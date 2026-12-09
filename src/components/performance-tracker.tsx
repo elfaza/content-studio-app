@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { number, platforms, type RecordData } from "@/lib/domain";
+import { observationsCsv } from "@/lib/performance";
 
 const format = (value: string) =>
   number(value) === null
@@ -66,9 +67,30 @@ export function PerformanceTracker({
     >
       <div className="section-top">
         <p className="muted small">{rows.length} observations · newest first</p>
-        <button className="button" disabled={!writable} onClick={onAdd}>
-          Add observation
-        </button>
+        <div className="button-group">
+          <button
+            className="button outline"
+            disabled={!rows.length}
+            onClick={() => {
+              // Exports every row matching the filters, not only the visible page.
+              const url = URL.createObjectURL(
+                new Blob(["﻿" + observationsCsv(rows, title)], {
+                  type: "text/csv;charset=utf-8",
+                }),
+              );
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = "performance-observations.csv";
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+          >
+            Export CSV
+          </button>
+          <button className="button" disabled={!writable} onClick={onAdd}>
+            Add observation
+          </button>
+        </div>
       </div>
       <div className="panel tracker-filters">
         <label className="field">
@@ -191,7 +213,11 @@ export function PerformanceTracker({
               </div>
               <div>
                 <dt>Watched full</dt>
-                <dd>{number(row.watchedFull) === null ? "—" : format(row.watchedFull) + "%"}</dd>
+                <dd>
+                  {number(row.watchedFull) === null
+                    ? "—"
+                    : format(row.watchedFull) + "%"}
+                </dd>
               </div>
             </dl>
             {!!history.length && (

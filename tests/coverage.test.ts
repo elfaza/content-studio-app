@@ -36,7 +36,12 @@ describe("metric coverage", () => {
   it("marks everything missing when there is no observation", () => {
     expect(keys("TikTok", undefined)).toHaveLength(8);
     expect(keys("YouTube", undefined)).toEqual([
-      "views", "likes", "comments", "shares", "avgWatch", "watchedFull",
+      "views",
+      "likes",
+      "comments",
+      "shares",
+      "avgWatch",
+      "watchedFull",
     ]);
   });
   it("flags which missing metrics a sync could fill", () => {
@@ -56,12 +61,66 @@ describe("metric coverage", () => {
   });
   it("needsCompleting follows the shown platforms and duration", () => {
     const video: RecordData = {
-      id: "v1", version: "1", title: "Story", igUrl: "https://instagram.com/p/a/", igDuration: "30",
+      id: "v1",
+      version: "1",
+      title: "Story",
+      igUrl: "https://instagram.com/p/a/",
+      igDuration: "30",
     };
     expect(needsCompleting(video, [snap(full)], "All platforms")).toBe(false);
-    expect(needsCompleting(video, [snap({ ...full, saves: "" })], "All platforms")).toBe(true);
-    expect(needsCompleting({ ...video, igDuration: "" }, [snap(full)], "All platforms")).toBe(true);
+    expect(
+      needsCompleting(video, [snap({ ...full, saves: "" })], "All platforms"),
+    ).toBe(true);
+    expect(
+      needsCompleting(
+        { ...video, igDuration: "" },
+        [snap(full)],
+        "All platforms",
+      ),
+    ).toBe(true);
     // TikTok has no link or observation, so it is not shown and not counted.
     expect(needsCompleting(video, [snap(full)], "TikTok")).toBe(false);
+  });
+});
+
+import { observationsCsv } from "../src/lib/performance";
+describe("observationsCsv", () => {
+  it("keeps blanks blank, escapes quotes and neutralises formulas", () => {
+    const csv = observationsCsv(
+      [
+        {
+          id: "1",
+          version: "1",
+          date: "2026-12-01",
+          platform: "Instagram",
+          videoId: "V1",
+          views: "0",
+          likes: "",
+        },
+      ],
+      () => '=SUM(1,2) "x"',
+    );
+    const [head, row] = csv.split("\r\n");
+    expect(head.startsWith("date,platform,title")).toBe(true);
+    expect(row).toBe(`2026-12-01,Instagram,"'=SUM(1,2) ""x""",V1,0,,,,,,,`);
+  });
+});
+
+import { weekdayViews } from "../src/lib/performance";
+describe("weekdayViews", () => {
+  it("averages views by publish weekday and skips blank views", () => {
+    const videos = [
+      { id: "a", version: "1", igDate: "2026-12-07" },
+      { id: "b", version: "1", igDate: "2026-12-14" },
+      { id: "c", version: "1", igDate: "2026-12-08" },
+    ];
+    const observed = [
+      { id: "1", version: "1", videoId: "a", views: "100" },
+      { id: "2", version: "1", videoId: "b", views: "300" },
+      { id: "3", version: "1", videoId: "c", views: "" },
+    ];
+    expect(weekdayViews(observed, videos, "Instagram")).toEqual([
+      { day: "Mon", count: 2, mean: 200 },
+    ]);
   });
 });

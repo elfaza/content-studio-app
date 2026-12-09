@@ -29,6 +29,7 @@ export function InstagramSettings({
     statusFetcher,
     { shouldRetryOnError: false },
   );
+  const [now] = useState(() => Date.now());
   const [busy, setBusy] = useState<"connect" | "sync" | null>(null);
   const [message, setMessage] = useState("");
   async function act(action: "connect" | "sync") {
@@ -103,7 +104,12 @@ export function InstagramSettings({
         </p>
       )}
       {data?.expiresAt && (
-        <p className="muted small">
+        <p
+          className={
+            data.expiresAt - now < 7 * 86400000 ? "form-note" : "muted small"
+          }
+        >
+          {data.expiresAt - now < 7 * 86400000 ? "Reconnect soon. " : ""}
           Access expires{" "}
           {new Date(data.expiresAt).toLocaleDateString("en-GB", {
             timeZone: "Asia/Jakarta",

@@ -26,6 +26,7 @@ export function TikTokSettings({
   const { data, error } = useSWR(online ? "/api/tiktok" : null, statusFetcher, {
     shouldRetryOnError: false,
   });
+  const [now] = useState(() => Date.now());
   const [busy, setBusy] = useState<"connect" | "sync" | null>(null),
     [message, setMessage] = useState("");
   async function act(action: "connect" | "sync") {
@@ -88,6 +89,15 @@ export function TikTokSettings({
         <p className="form-note">
           TikTok setup is not complete yet. Configure the app credentials and
           Login Kit redirect URI on the server and in TikTok for Developers.
+        </p>
+      )}
+      {data?.expiresAt && data.expiresAt - now < 14 * 86400000 && (
+        <p className="form-note">
+          TikTok access ends{" "}
+          {new Date(data.expiresAt).toLocaleDateString("en-GB", {
+            timeZone: "Asia/Jakarta",
+          })}
+          . Reconnect TikTok before then so sync keeps working.
         </p>
       )}
       <div className="button-group">

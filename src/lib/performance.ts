@@ -82,7 +82,15 @@ const allMetrics = Object.keys(metricLabels) as MetricKey[];
 const coverage: Record<string, { expected: MetricKey[]; auto: MetricKey[] }> = {
   Instagram: {
     expected: allMetrics,
-    auto: ["views", "likes", "comments", "shares", "reposts", "saves", "avgWatch"],
+    auto: [
+      "views",
+      "likes",
+      "comments",
+      "shares",
+      "reposts",
+      "saves",
+      "avgWatch",
+    ],
   },
   TikTok: {
     expected: allMetrics,
@@ -124,7 +132,8 @@ export function shownPlatforms(
   return platforms.filter(
     (p) =>
       (filter === "All platforms" || filter === p) &&
-      (video[platformPrefix(p) + "Url"] || observations.some((s) => s.platform === p)),
+      (video[platformPrefix(p) + "Url"] ||
+        observations.some((s) => s.platform === p)),
   );
 }
 export function needsCompleting(
@@ -164,4 +173,66 @@ export function platformPerformance(
       ),
     })),
   };
+}
+
+const csvColumns = [
+  "date",
+  "platform",
+  "title",
+  "videoId",
+  "views",
+  "likes",
+  "comments",
+  "shares",
+  "reposts",
+  "saves",
+  "avgWatch",
+  "watchedFull",
+] as const;
+// Blank stays blank (unknown, not 0). Text starting with = + - @ is prefixed so spreadsheets do not run it as a formula.
+const csvCell = (value: string, text: boolean) => {
+  const v = text && /^[=+\-@\t\r]/.test(value) ? "'" + value : value;
+  return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+};
+export function observationsCsv(
+  rows: RecordData[],
+  titleOf: (row: RecordData) => string,
+) {
+  const text = new Set(["platform", "title", "videoId"]);
+  return [
+    csvColumns.join(","),
+    ...rows.map((row) =>
+      csvColumns
+        .map((c) =>
+          csvCell(c === "title" ? titleOf(row) : (row[c] ?? ""), text.has(c)),
+        )
+        .join(","),
+    ),
+  ].join("\r\n");
+}
+
+// Mean latest views by the weekday a video was published on one platform. Blank views are skipped, not counted as 0.
+export function weekdayViews(
+  observed: RecordData[],
+  videos: RecordData[],
+  platform: string,
+) {
+  const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const buckets = names.map(() => ({ total: 0, count: 0 }));
+  for (const s of observed) {
+    const views = number(s.views);
+    const video = videos.find((v) => v.id === s.videoId);
+    const date = video ? publishedDate(video, platform) : "";
+    if (views === null || !date) continue;
+    const day = new Date(date + "T12:00:00Z").getUTCDay();
+    buckets[day].total += views;
+    buckets[day].count += 1;
+  }
+  return names
+    .map((day, i) => ({
+      day,
+      count: buckets[i].count,
+      mean: buckets[i].count ? buckets[i].total / buckets[i].count : null,
+    }))
+    .filter((row) => row.count > 0);
 }

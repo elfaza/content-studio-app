@@ -59,6 +59,7 @@ import {
   averageWatchedPercent,
   publishedDate,
   needsCompleting,
+  weekdayViews,
 } from "@/lib/performance";
 import { PublishedPlatforms, ObservationHistory } from "./published-platforms";
 import { ideaCalendarPlans } from "@/lib/calendar";
@@ -414,6 +415,9 @@ export default function Studio() {
   const upcoming = (dataset?.schedule ?? [])
     .filter((s) => s.status === "Scheduled" && s.date >= today())
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const overdue = (dataset?.schedule ?? []).filter(
+    (s) => s.status === "Scheduled" && s.date < today(),
+  );
   const [topSort, setTopSort] = useState("views");
   const top = [...observed].sort((a, b) =>
     topSort === "engagement"
@@ -1023,6 +1027,14 @@ export default function Studio() {
                             Calendar <ArrowUpRight size={14} />
                           </Link>
                         </div>
+                        {overdue.length > 0 && (
+                          <p className="small" role="status">
+                            {overdue.length} scheduled{" "}
+                            {overdue.length === 1 ? "post is" : "posts are"}{" "}
+                            past due. Open the calendar to publish or
+                            reschedule.
+                          </p>
+                        )}
                         {upcoming.length ? (
                           upcoming.slice(0, 3).map((s, i) => (
                             <button
@@ -2081,6 +2093,29 @@ export default function Studio() {
                             </tbody>
                           </table>
                         </div>
+                      </section>
+                      <section className="panel">
+                        <div className="panel-heading">
+                          <h2>Views by weekday posted</h2>
+                        </div>
+                        {weekdayViews(
+                          observed,
+                          dataset.videos,
+                          analyticsPlatform,
+                        ).map((row) => (
+                          <div className="snapshot-line" key={row.day}>
+                            <span>
+                              {row.day} · {row.count}{" "}
+                              {row.count === 1 ? "video" : "videos"}
+                            </span>
+                            <strong>{fmt(row.mean)} mean views</strong>
+                          </div>
+                        ))}
+                        <p className="muted small">
+                          Uses each video&apos;s recorded publish date on this
+                          platform. Small samples describe your data and do not
+                          show the best day to post.
+                        </p>
                       </section>
                       <section className="panel metric-notes">
                         <div className="panel-heading">
