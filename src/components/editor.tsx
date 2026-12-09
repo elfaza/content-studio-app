@@ -210,7 +210,9 @@ export default function Editor({
       </select>
     </label>
   );
-  const linkedPosts = dataset.videos.filter((v) => v.ideaId === record?.id);
+  const linkedPosts = record?.id
+    ? dataset.videos.filter((v) => v.ideaId === record.id)
+    : [];
   const [postEditor, setPostEditor] = useState<Partial<RecordData> | null>(
     null,
   );

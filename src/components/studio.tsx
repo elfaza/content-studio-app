@@ -936,7 +936,9 @@ export default function Studio() {
                     <div className="section-top">
                       <h2>
                         Your studio at a glance{" "}
-                        <span className="tiny-pill">LIVE WORKSPACE</span>
+                        {dataset.mode === "live" && (
+                          <span className="tiny-pill">LIVE WORKSPACE</span>
+                        )}
                       </h2>
                       {rangeControl}
                     </div>
@@ -1120,7 +1122,7 @@ export default function Studio() {
                                 className={"status-dot " + s.toLowerCase()}
                               />
                               <span>
-                                {s === "Ready" ? "Ready to share" : s}
+                                {s}
                               </span>
                               <div className="progress-track">
                                 <i
@@ -1141,16 +1143,6 @@ export default function Studio() {
                             </div>
                           ),
                         )}
-                        <div className="gentle-note">
-                          <Sparkles size={16} />
-                          <p>
-                            Consistency is a collection of small steps.
-                            <br />
-                            <span>
-                              You’re building something, one story at a time.
-                            </span>
-                          </p>
-                        </div>
                       </section>
                     </div>
                   </>
@@ -1162,9 +1154,6 @@ export default function Studio() {
                       <p className="muted small">
                         {ideas.length} {archived ? "archived ideas" : "ideas"}
                       </p>
-                      <span className="small muted">
-                        Your next story could be right here.
-                      </span>
                     </div>
                     <div className="idea-grid">
                       {ideas.map((i, index) => (
@@ -2103,10 +2092,6 @@ export default function Studio() {
                           Platform definitions differ; comparisons describe
                           recorded data and do not establish causality.
                         </p>
-                        <p>
-                          Weekly recommendations and advanced time-slot insights
-                          belong to Phase 2.
-                        </p>
                       </section>
                     </div>
                   </>
@@ -2274,9 +2259,7 @@ export default function Studio() {
             )
           )}
           <footer className="page-footer">
-            <span>
-              CONTENT STUDIO <span>— Make something that feels like you.</span>
-            </span>
+            <span>CONTENT STUDIO</span>
             <span>Personal workspace · WIB (UTC+7)</span>
           </footer>
         </main>

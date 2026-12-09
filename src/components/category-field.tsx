@@ -78,7 +78,7 @@ export function CategoryField({
             open && active >= 0 ? `${id}-option-${active}` : undefined
           }
           autoComplete="off"
-          placeholder="Pilih atau cari kategori…"
+          placeholder="Choose or search a category…"
           value={value}
           onFocus={() => {
             setSearching(false);
