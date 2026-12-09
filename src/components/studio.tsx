@@ -850,7 +850,7 @@ export default function Studio() {
               </p>
             </div>
             <button
-              className="button primary"
+              className="button primary capture-header"
               onClick={() => openIdea()}
               disabled={!canWrite}
             >

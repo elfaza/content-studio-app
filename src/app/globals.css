@@ -2415,6 +2415,9 @@ textarea:focus-visible {
     box-shadow: var(--shadow);
     z-index: 55;
   }
+  .capture-header {
+    display: none;
+  }
   .capture-fab:disabled {
     opacity: 0.5;
   }
