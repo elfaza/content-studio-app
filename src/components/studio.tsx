@@ -58,6 +58,7 @@ import {
   platformPerformance,
   averageWatchedPercent,
   publishedDate,
+  needsCompleting,
 } from "@/lib/performance";
 import { PublishedPlatforms, ObservationHistory } from "./published-platforms";
 import { ideaCalendarPlans } from "@/lib/calendar";
@@ -175,7 +176,8 @@ export default function Studio() {
     [month, setMonth] = useState(today().slice(0, 7) + "-01"),
     [calendarView, setCalendarView] = useState("month"),
     [week, setWeek] = useState(today()),
-    [light, setLight] = useState(true);
+    [light, setLight] = useState(true),
+    [incompleteOnly, setIncompleteOnly] = useState(false);
   const {
     data: fresh,
     error,
@@ -360,11 +362,15 @@ export default function Studio() {
           ? difficultyRank(a.difficulty) - difficultyRank(b.difficulty)
           : (b.date ?? "").localeCompare(a.date ?? ""),
     );
-  const filteredVideos = (dataset?.videos ?? [])
+  const matchedVideos = (dataset?.videos ?? [])
     .filter(matches)
     .sort((a, b) =>
       publishedDate(b, platform).localeCompare(publishedDate(a, platform)),
     );
+  const incompleteVideos = matchedVideos.filter((v) =>
+    needsCompleting(v, dataset?.snapshots ?? [], platform),
+  );
+  const filteredVideos = incompleteOnly ? incompleteVideos : matchedVideos;
   const plannedIdeas = ideaCalendarPlans(
     dataset?.ideas ?? [], dataset?.schedule ?? [], { platform, category, query },
   );
@@ -1621,6 +1627,16 @@ export default function Studio() {
                       <h2>{filteredVideos.length} stories shared</h2>
                       <div className="button-group">
                         <button
+                          type="button"
+                          className={
+                            "button " + (incompleteOnly ? "primary" : "outline")
+                          }
+                          aria-pressed={incompleteOnly}
+                          onClick={() => setIncompleteOnly(!incompleteOnly)}
+                        >
+                          Needs completing ({incompleteVideos.length})
+                        </button>
+                        <button
                           className="button outline"
                           disabled={!canWrite || !dataset.videos.length}
                           onClick={() =>
@@ -1665,6 +1681,32 @@ export default function Studio() {
                                 filter={platform}
                                 writable={canWrite && dataset.mode === "live"}
                                 onSynced={() => mutate()}
+                                canEdit={canWrite}
+                                onComplete={(p, durationOnly) => {
+                                  if (durationOnly)
+                                    return setEditing({
+                                      entity: "videos",
+                                      record: v,
+                                      title: "Publishing details",
+                                    });
+                                  // Reuse today's observation (one per video/platform/day);
+                                  // otherwise start blank, never copying older cumulative values.
+                                  const existing = dataset.snapshots.find(
+                                    (s) =>
+                                      s.videoId === v.id &&
+                                      s.platform === p &&
+                                      s.date === today(),
+                                  );
+                                  setEditing({
+                                    entity: "snapshots",
+                                    record: existing ?? {
+                                      videoId: v.id,
+                                      title: v.title,
+                                      platform: p,
+                                    },
+                                    title: "Complete performance data",
+                                  });
+                                }}
                               />
                               <p className="muted small">
                                 Related idea:{" "}
@@ -1724,7 +1766,13 @@ export default function Studio() {
                         );
                       })}
                       {!filteredVideos.length && (
-                        <Empty text="Your first published story belongs here. Add its post link to get started." />
+                        <Empty
+                          text={
+                            incompleteOnly && matchedVideos.length
+                              ? "Everything is complete."
+                              : "Your first published story belongs here. Add its post link to get started."
+                          }
+                        />
                       )}
                     </div>
                   </>
