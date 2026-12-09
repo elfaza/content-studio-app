@@ -177,6 +177,22 @@ export function PerformanceTracker({
                 <dt>Shares</dt>
                 <dd>{format(row.shares)}</dd>
               </div>
+              <div>
+                <dt>Reposts</dt>
+                <dd>{format(row.reposts)}</dd>
+              </div>
+              <div>
+                <dt>Saves</dt>
+                <dd>{format(row.saves)}</dd>
+              </div>
+              <div>
+                <dt>Avg. watch (sec)</dt>
+                <dd>{format(row.avgWatch)}</dd>
+              </div>
+              <div>
+                <dt>Watched full</dt>
+                <dd>{number(row.watchedFull) === null ? "—" : format(row.watchedFull) + "%"}</dd>
+              </div>
             </dl>
             {!!history.length && (
               <details className="correction-history">
