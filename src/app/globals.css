@@ -1558,6 +1558,9 @@ tr:last-child td {
   background: var(--panel);
   animation: pulse 1.5s infinite;
 }
+.capture-fab {
+  display: none;
+}
 .mobile-nav,
 .mobile-more {
   display: none;
@@ -2395,6 +2398,32 @@ textarea:focus-visible {
   }
   .page-footer > span > span {
     display: none;
+  }
+  .capture-fab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    right: 16px;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    width: 56px;
+    height: 56px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    box-shadow: var(--shadow);
+    z-index: 55;
+  }
+  .capture-fab:disabled {
+    opacity: 0.5;
+  }
+  .kanban-column {
+    min-width: 84%;
+    max-width: 84%;
+  }
+  .pipeline-board {
+    scroll-snap-type: x mandatory;
   }
   .mobile-nav {
     display: flex;

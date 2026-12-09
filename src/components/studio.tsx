@@ -79,6 +79,7 @@ const pages = [
   { slug: "performance", name: "Performance tracker", icon: TrendingUp },
   { slug: "settings", name: "Settings", icon: Settings },
 ];
+const mobileSlugs = ["dashboard", "pipeline", "ideas", "published"];
 const fmt = (n: number | null, digits = 0) =>
   n === null
     ? "—"
@@ -372,7 +373,9 @@ export default function Studio() {
   );
   const filteredVideos = incompleteOnly ? incompleteVideos : matchedVideos;
   const plannedIdeas = ideaCalendarPlans(
-    dataset?.ideas ?? [], dataset?.schedule ?? [], { platform, category, query },
+    dataset?.ideas ?? [],
+    dataset?.schedule ?? [],
+    { platform, category, query },
   );
   const start = days === "custom" ? from : dayAdd(today(), -Number(days) + 1),
     end = days === "custom" ? to : today();
@@ -1121,9 +1124,7 @@ export default function Studio() {
                               <span
                                 className={"status-dot " + s.toLowerCase()}
                               />
-                              <span>
-                                {s}
-                              </span>
+                              <span>{s}</span>
                               <div className="progress-track">
                                 <i
                                   style={{
@@ -1567,15 +1568,19 @@ export default function Studio() {
                                 </button>
                               ))}
                               {plannedIdeas
-                                .filter(idea => idea.plannedDate === day)
-                                .map(idea => (
+                                .filter((idea) => idea.plannedDate === day)
+                                .map((idea) => (
                                   <button
                                     className="calendar-event idea-planned-event"
                                     key={"idea-" + idea.id}
                                     aria-label={`Planned idea: ${idea.title}`}
-                                    onClick={() => setEditing({
-                                      entity: "ideas", record: idea, title: "The idea, in detail",
-                                    })}
+                                    onClick={() =>
+                                      setEditing({
+                                        entity: "ideas",
+                                        record: idea,
+                                        title: "The idea, in detail",
+                                      })
+                                    }
                                   >
                                     <CalendarDays size={12} />
                                     <span>{idea.title} · Planned idea</span>
@@ -1604,7 +1609,10 @@ export default function Studio() {
                         })}
                       </div>
                       <div className="chart-footer">
-                        Planned ideas use Planned Date from your Ideas sheet. Click one to view its details; change its planned date in Google Sheets. Separate schedules remain editable here. ✓ indicates an actual published record.
+                        Planned ideas use Planned Date from your Ideas sheet.
+                        Click one to view its details; change its planned date
+                        in Google Sheets. Separate schedules remain editable
+                        here. ✓ indicates an actual published record.
                       </div>
                     </section>
                   </>
@@ -1665,7 +1673,13 @@ export default function Studio() {
                             <div className="published-body">
                               <PublishedPlatforms
                                 video={v}
-                                onOpen={() => setEditing({entity: "videos", record: v, title: "Published story"})}
+                                onOpen={() =>
+                                  setEditing({
+                                    entity: "videos",
+                                    record: v,
+                                    title: "Published story",
+                                  })
+                                }
                                 snapshots={dataset.snapshots}
                                 filter={platform}
                                 writable={canWrite && dataset.mode === "live"}
@@ -2264,25 +2278,36 @@ export default function Studio() {
           </footer>
         </main>
       </div>
+      <button
+        type="button"
+        className="capture-fab"
+        aria-label="Capture idea"
+        disabled={!canWrite}
+        onClick={() => openIdea()}
+      >
+        <Plus size={24} />
+      </button>
       <nav className="mobile-nav">
-        {pages.slice(0, 4).map((p) => (
-          <Link
-            key={p.slug}
-            href={"/" + p.slug}
-            className={path === p.slug ? "active" : ""}
-          >
-            <p.icon size={20} />
-            <span>
-              {p.slug === "dashboard"
-                ? "Home"
-                : p.slug === "pipeline"
-                  ? "Pipeline"
-                  : p.slug === "ideas"
-                    ? "Ideas"
-                    : "Calendar"}
-            </span>
-          </Link>
-        ))}
+        {pages
+          .filter((p) => mobileSlugs.includes(p.slug))
+          .map((p) => (
+            <Link
+              key={p.slug}
+              href={"/" + p.slug}
+              className={path === p.slug ? "active" : ""}
+            >
+              <p.icon size={20} />
+              <span>
+                {p.slug === "dashboard"
+                  ? "Home"
+                  : p.slug === "pipeline"
+                    ? "Pipeline"
+                    : p.slug === "ideas"
+                      ? "Ideas"
+                      : "Published"}
+              </span>
+            </Link>
+          ))}
         <button className={menu ? "active" : ""} onClick={() => setMenu(!menu)}>
           <MoreHorizontal size={21} />
           <span>More</span>
@@ -2297,16 +2322,18 @@ export default function Studio() {
           >
             <X size={18} />
           </button>
-          {pages.slice(4).map((p) => (
-            <Link
-              key={p.slug}
-              href={"/" + p.slug}
-              onClick={() => setMenu(false)}
-            >
-              <p.icon size={18} />
-              {p.name}
-            </Link>
-          ))}
+          {pages
+            .filter((p) => !mobileSlugs.includes(p.slug))
+            .map((p) => (
+              <Link
+                key={p.slug}
+                href={"/" + p.slug}
+                onClick={() => setMenu(false)}
+              >
+                <p.icon size={18} />
+                {p.name}
+              </Link>
+            ))}
         </div>
       )}
       {cancelling && (
