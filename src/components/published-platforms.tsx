@@ -249,22 +249,32 @@ export function PublishedPlatforms({
                 </span>
               </div>
               <dl className="platform-metrics">
-                {metrics.map(([label, value, source]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>
-                      {value}
-                      {source && source !== snapshot && (
-                        <div
-                          className="small muted"
-                          title={"Previous observation: " + source.date}
-                        >
-                          Last available · {dateLabel(source.date)}
-                        </div>
-                      )}
-                    </dd>
-                  </div>
-                ))}
+                {metrics
+                  .filter(
+                    // Hide a metric the platform never reports, unless a value was recorded.
+                    ([label, value]) =>
+                      value !== "—" ||
+                      !(
+                        (label === "Reposts" && p === "TikTok") ||
+                        (label === "Watched full" && p === "Instagram")
+                      ),
+                  )
+                  .map(([label, value, source]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>
+                        {value}
+                        {source && source !== snapshot && (
+                          <div
+                            className="small muted"
+                            title={"Previous observation: " + source.date}
+                          >
+                            Last available · {dateLabel(source.date)}
+                          </div>
+                        )}
+                      </dd>
+                    </div>
+                  ))}
               </dl>
               {missing.length || durationMissing ? (
                 <div className="data-gap">

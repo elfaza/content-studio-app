@@ -34,7 +34,9 @@ describe("metric coverage", () => {
     expect(keys("Instagram", snap({ ...full, saves: "" }))).toEqual(["saves"]);
   });
   it("marks everything missing when there is no observation", () => {
-    expect(keys("TikTok", undefined)).toHaveLength(8);
+    expect(keys("TikTok", undefined)).toHaveLength(7);
+    expect(keys("TikTok", undefined)).not.toContain("reposts");
+    expect(keys("Instagram", undefined)).not.toContain("watchedFull");
     expect(keys("YouTube", undefined)).toEqual([
       "views",
       "likes",
@@ -56,7 +58,12 @@ describe("metric coverage", () => {
     expect(keys("Instagram", now, [now])).toEqual(["avgWatch"]);
   });
   it("lists the manual-only metrics per platform", () => {
-    expect(manualMetrics("Instagram")).toEqual(["watchedFull"]);
+    expect(manualMetrics("Instagram")).toEqual([]);
+    expect(manualMetrics("TikTok")).toEqual([
+      "saves",
+      "avgWatch",
+      "watchedFull",
+    ]);
     expect(manualMetrics("YouTube")).toHaveLength(6);
   });
   it("keeps earlier saves and watched-full visible, but not views", () => {

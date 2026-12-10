@@ -90,7 +90,8 @@ const allMetrics = Object.keys(metricLabels) as MetricKey[];
 // Keep `auto` in step with the metrics saved by the Instagram/TikTok sync.
 const coverage: Record<string, { expected: MetricKey[]; auto: MetricKey[] }> = {
   Instagram: {
-    expected: allMetrics,
+    // Instagram Insights reports no watched-full percentage.
+    expected: allMetrics.filter((k) => k !== "watchedFull"),
     auto: [
       "views",
       "likes",
@@ -102,7 +103,8 @@ const coverage: Record<string, { expected: MetricKey[]; auto: MetricKey[] }> = {
     ],
   },
   TikTok: {
-    expected: allMetrics,
+    // TikTok analytics reports no repost count.
+    expected: allMetrics.filter((k) => k !== "reposts"),
     auto: ["views", "likes", "comments", "shares"],
   },
   YouTube: {
