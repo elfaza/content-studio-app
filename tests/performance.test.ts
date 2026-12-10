@@ -146,6 +146,22 @@ describe("platform-specific performance", () => {
         .observed[0].views,
     ).toBe("3742");
   });
+  it("keeps videos not re-recorded that day in the views line", () => {
+    const at = (videoId: string, date: string, views: string) =>
+      row({ videoId, platform: "Instagram", date, views });
+    const { points, observed } = platformPerformance(
+      [
+        at("a", "2026-10-01", "100"),
+        at("b", "2026-10-01", "50"),
+        at("a", "2026-10-02", "120"),
+      ],
+      "Instagram",
+      "2026-10-01",
+      "2026-10-31",
+    );
+    expect(points.map((p) => p.views)).toEqual([150, 170]);
+    expect(observed.map((s) => s.views).sort()).toEqual(["120", "50"]);
+  });
   it("uses each version's actual duration, never the shared legacy duration", () => {
     const video = row({
       duration: "100",

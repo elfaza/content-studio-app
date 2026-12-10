@@ -1013,7 +1013,8 @@ export default function Studio() {
                           <div>
                             <h2>{analyticsPlatform} in numbers</h2>
                             <p className="muted small">
-                              Recorded cumulative views at each observation date
+                              Total of each video&apos;s last recorded views, as of
+                              each date
                             </p>
                           </div>
                           <span className="legend">
@@ -1896,8 +1897,9 @@ export default function Studio() {
                           <Empty text="No recorded metrics in this date range." />
                         )}
                         <p className="chart-footer">
-                          Cumulative observations, not daily views. No
-                          intermediate values are estimated.
+                          Total of each video&apos;s last recorded views as of
+                          each date, not views gained that day. A rise can also
+                          mean a video was recorded for the first time.
                         </p>
                       </section>
                       <section className="panel">

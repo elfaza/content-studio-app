@@ -183,13 +183,20 @@ export function platformPerformance(
       s.platform === platform && (!start || s.date >= start) && s.date <= end,
   );
   const dates = [...new Set(rows.map((s) => s.date))].sort();
+  const observed = latest(rows).map((s) => carried(s, snapshots));
+  const videos = new Set(observed.map((s) => s.videoId));
+  const history = snapshots.filter(
+    (s) => s.platform === platform && videos.has(s.videoId),
+  );
   return {
-    observed: latest(rows).map((s) => carried(s, snapshots)),
+    observed,
+    // Each point is every shown video's last known views on that date, not only
+    // the videos recorded that day, so the line ends at the headline total.
     points: dates.map((date) => ({
       date,
       views: sum(
-        latest(rows.filter((s) => s.date === date)).map((s) =>
-          number(carried(s, snapshots).views),
+        latest(history.filter((s) => s.date <= date)).map((s) =>
+          number(carried(s, history).views),
         ),
       ),
     })),
