@@ -3,8 +3,8 @@ import { twMerge } from "tailwind-merge";
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
-// Stable colour slot for a category; "Running / Cycling" shares Running's colour.
+// Stable colour slot per full category, so sub-themes of one niche look different.
 export function tone(category = "") {
-  const group = category.split(/[\/×]/)[0].trim().toLowerCase();
-  return [...group].reduce((n, c) => n + c.charCodeAt(0), 0) % 5;
+  const key = category.trim().toLowerCase();
+  return [...key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0) % 5;
 }
