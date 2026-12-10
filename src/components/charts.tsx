@@ -76,7 +76,7 @@ export function CategoryChart({
   // One row each needs room for its label, so only the strongest categories show.
   const top = points.slice(0, 8);
   const short = (label: string) =>
-    label.length > 22 ? label.slice(0, 21) + "…" : label;
+    label.length > 19 ? label.slice(0, 18).trimEnd() + "…" : label;
   return (
     <div className="chart category-chart" style={{ height: top.length * 40 }}>
       <ResponsiveContainer width="100%" height="100%">
