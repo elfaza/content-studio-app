@@ -6,7 +6,6 @@ import useSWR from "swr";
 import {
   ArrowUpRight,
   ArrowRight,
-  BarChart3,
   CalendarDays,
   Check,
   ChevronLeft,
@@ -48,7 +47,6 @@ import {
   latest,
   number,
   platforms,
-  platformPrefix,
   type Platform,
   stage,
   stages,
@@ -82,7 +80,6 @@ const pages = [
   { slug: "calendar", name: "Calendar", icon: CalendarDays },
   { slug: "ideas", name: "Idea library", icon: Lightbulb },
   { slug: "published", name: "Published content", icon: Clapperboard },
-  { slug: "analytics", name: "Analytics", icon: BarChart3 },
   { slug: "performance", name: "Performance tracker", icon: TrendingUp },
   { slug: "deals", name: "Brand deals", icon: Handshake },
   { slug: "settings", name: "Settings", icon: Settings },
@@ -156,7 +153,9 @@ type Editing = {
   publishIdeaId?: string;
 };
 export default function Studio() {
-  const path = usePathname().split("/")[1] || "dashboard",
+  const slug = usePathname().split("/")[1] || "dashboard",
+    // Analytics now lives on Overview; old links keep working.
+    path = slug === "analytics" ? "dashboard" : slug,
     page = pages.find((p) => p.slug === path) ?? pages[0];
   const [session, setSession] = useState<
       "loading" | "locked" | "open" | "offline"
@@ -496,9 +495,6 @@ export default function Studio() {
       ))}
     </div>
   );
-  const analyticsVideos = (dataset?.videos ?? []).filter(
-    (v) => !!v[platformPrefix(analyticsPlatform) + "Url"],
-  );
   const rangeControl = (
     <div className="range-control">
       <select
@@ -836,7 +832,6 @@ export default function Studio() {
                     pipeline: "Content pipeline",
                     calendar: "Publishing calendar",
                     published: "Published content",
-                    analytics: "Performance overview",
                     performance: "Performance tracker",
                     deals: "Brand deals",
                     settings: "Workspace settings",
@@ -858,8 +853,6 @@ export default function Studio() {
                         "A thoughtful plan. A little breathing room. All times in WIB.",
                       published:
                         "A growing collection of stories you’ve shared.",
-                      analytics:
-                        "Understand what resonates. Let real observations guide your next story.",
                       performance:
                         "Review observations by date and correct the details in one place.",
                       deals:
@@ -970,78 +963,15 @@ export default function Studio() {
                       </h2>
                       {rangeControl}
                     </div>
-                    <p>
-                      <Link href="/performance" className="text-link">
-                        View and edit all observations{" "}
-                        <ArrowUpRight size={14} />
-                      </Link>
-                    </p>
                     {analyticsPlatformControl}
-                    <div className="stats-grid">
-                      <Stat
-                        label={analyticsPlatform + " published stories"}
-                        value={fmt(analyticsVideos.length)}
-                        icon={<Clapperboard size={17} />}
-                        detail={`${
-                          analyticsVideos.filter((v) => {
-                            const d =
-                              v[platformPrefix(analyticsPlatform) + "Date"];
-                            return d >= dayAdd(today(), -6) && d <= today();
-                          }).length
-                        } ${analyticsPlatform} posts in the last 7 days`}
-                      />
-                      <Stat
-                        label={analyticsPlatform + " recorded views"}
-                        value={fmt(viewTotal)}
-                        icon={<TrendingUp size={17} />}
-                        detail={`${observed.filter((s) => number(s.views) !== null).length} latest ${analyticsPlatform} observations`}
-                      />
-                      <Stat
-                        label="Avg. engagement rate"
-                        value={avgRate === null ? "—" : fmt(avgRate, 2) + "%"}
-                        icon={<Flame size={17} />}
-                        detail={`${engagementRates.length} complete observations`}
-                      />
-                      <Stat
-                        label="In the making"
-                        value={fmt(
-                          dataset.ideas.filter(
-                            (i) =>
-                              i.archived !== "true" &&
-                              !["Published", "Scheduled", "Cancelled"].includes(
-                                stage(i.status),
-                              ),
-                          ).length,
-                        )}
-                        icon={<Film size={17} />}
-                        detail={`${dataset.schedule.filter((s) => s.status === "Scheduled").length} platform posts scheduled`}
-                      />
-                    </div>
+                    <PeriodCards
+                      videos={dataset.videos}
+                      snapshots={dataset.snapshots}
+                      platform={analyticsPlatform}
+                      start={start}
+                      end={end}
+                    />
                     <div className="dashboard-middle">
-                      <section className="panel views-panel">
-                        <div className="panel-heading">
-                          <div>
-                            <h2>{analyticsPlatform} in numbers</h2>
-                            <p className="muted small">
-                              Total of each video&apos;s last recorded views, as
-                              of each date
-                            </p>
-                          </div>
-                          <span className="legend">
-                            <i /> Observed views
-                          </span>
-                        </div>
-                        {points.length ? (
-                          <ViewsChart points={points} />
-                        ) : (
-                          <Empty text="Add a performance snapshot to start seeing your story." />
-                        )}
-                        <div className="chart-footer">
-                          Each point sums only snapshots recorded that day;
-                          these are not daily views. Different dates may contain
-                          different videos.
-                        </div>
-                      </section>
                       <section className="panel next-panel">
                         <div className="panel-heading">
                           <h2>Coming up next</h2>
@@ -1103,53 +1033,6 @@ export default function Studio() {
                           <Plus size={15} /> Plan a post
                         </button>
                       </section>
-                    </div>
-                    <div className="dashboard-bottom">
-                      <section className="panel">
-                        <div className="panel-heading">
-                          <h2>Stories that resonated</h2>
-                          <Link href="/analytics" className="text-link">
-                            View analytics <ArrowUpRight size={14} />
-                          </Link>
-                        </div>
-                        {top.length ? (
-                          <div className="story-table">
-                            <div className="table-head">
-                              <span>CONTENT</span>
-                              <span>VIEWS</span>
-                              <span>ENG. RATE</span>
-                            </div>
-                            {top.slice(0, 4).map((s, i) => (
-                              <div className="story-row" key={s.id}>
-                                <div className="story-name">
-                                  <span className="story-rank">0{i + 1}</span>
-                                  <span>
-                                    <strong>{s.title}</strong>
-                                    {isBreakout(s, typicalViews) && (
-                                      <span className="tiny-pill">
-                                        BREAKOUT
-                                      </span>
-                                    )}
-                                    <small>
-                                      <PlatformIcon platform={s.platform} />
-                                      {s.platform} · observed{" "}
-                                      {dateLabel(s.date)}
-                                    </small>
-                                  </span>
-                                </div>
-                                <strong>{fmt(number(s.views))}</strong>
-                                <span className="accent">
-                                  {engagement(s) === null
-                                    ? "—"
-                                    : fmt(engagement(s), 2) + "%"}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <Empty text="Your published stories will find their place here." />
-                        )}
-                      </section>
                       <section className="panel production-panel">
                         <div className="panel-heading">
                           <h2>Keep the momentum</h2>
@@ -1185,6 +1068,345 @@ export default function Studio() {
                         )}
                       </section>
                     </div>
+                    <h2 className="totals-heading">
+                      {analyticsPlatform} analytics
+                    </h2>
+                    <p className="muted small">
+                      Totals for every video recorded in this range.{" "}
+                      <Link href="/performance" className="text-link">
+                        View and edit all observations{" "}
+                        <ArrowUpRight size={14} />
+                      </Link>
+                    </p>
+                    <div className="stats-grid totals-grid">
+                      <Stat
+                        label={analyticsPlatform + " recorded views"}
+                        value={fmt(viewTotal)}
+                        icon={<PlatformIcon platform={analyticsPlatform} />}
+                        detail={observed.length + " latest video observations"}
+                      />
+                      <Stat
+                        label="Avg. engagement rate"
+                        value={avgRate === null ? "—" : fmt(avgRate, 2) + "%"}
+                        icon={<Flame size={17} />}
+                        detail={
+                          engagementRates.length +
+                          " complete " +
+                          analyticsPlatform +
+                          " observations"
+                        }
+                      />
+                      <Stat
+                        label="Recorded engagement"
+                        value={fmt(
+                          sum(
+                            observed.map(
+                              (s) =>
+                                number(s.interactions) ??
+                                (["likes", "comments", "shares", "saves"].every(
+                                  (k) => number(s[k]) !== null,
+                                )
+                                  ? sum(
+                                      [
+                                        "likes",
+                                        "comments",
+                                        "shares",
+                                        "saves",
+                                      ].map((k) => number(s[k])),
+                                    )
+                                  : null),
+                            ),
+                          ),
+                        )}
+                        icon={<Flame size={17} />}
+                        detail="Interactions or complete component sums"
+                      />
+                      <Stat
+                        label="In the making"
+                        value={fmt(
+                          dataset.ideas.filter(
+                            (i) =>
+                              i.archived !== "true" &&
+                              !["Published", "Scheduled", "Cancelled"].includes(
+                                stage(i.status),
+                              ),
+                          ).length,
+                        )}
+                        icon={<Film size={17} />}
+                        detail={`${dataset.schedule.filter((s) => s.status === "Scheduled").length} platform posts scheduled`}
+                      />
+                    </div>
+                    <div className="dashboard-middle">
+                      <section className="panel">
+                        <div className="panel-heading">
+                          <h2>Observation history</h2>
+                        </div>
+                        {points.length ? (
+                          <ViewsChart points={points} />
+                        ) : (
+                          <Empty text="No recorded metrics in this date range." />
+                        )}
+                        <p className="chart-footer">
+                          Total of each video&apos;s last recorded views as of
+                          each date, not views gained that day. A rise can also
+                          mean a video was recorded for the first time.
+                        </p>
+                      </section>
+                      <section className="panel">
+                        <div className="panel-heading">
+                          <h2>Views by category</h2>
+                        </div>
+                        {categoryPoints.length ? (
+                          <CategoryChart points={categoryPoints} />
+                        ) : (
+                          <Empty text="More observations will bring this into focus." />
+                        )}
+                      </section>
+                    </div>
+                    <section className="panel analytics-table">
+                      <div className="panel-heading">
+                        <div>
+                          <h2>Stories that resonated</h2>
+                          <p className="muted small">
+                            Latest observation per video and platform within the
+                            selected dates
+                          </p>
+                        </div>
+                        <select
+                          aria-label="Sort performance"
+                          value={topSort}
+                          onChange={(e) => setTopSort(e.target.value)}
+                        >
+                          <option value="views">By views</option>
+                          <option value="engagement">By engagement rate</option>
+                          <option value="saves">By saves</option>
+                          <option value="shares">By shares</option>
+                          <option value="follows">By followers gained</option>
+                        </select>
+                      </div>
+                      <div className="table-scroll">
+                        <table>
+                          <thead>
+                            <tr>
+                              {[
+                                "Content / platform",
+                                "Observed",
+                                "Views",
+                                "Likes",
+                                "Eng. rate",
+                                "Avg. watched",
+                                "Saves",
+                                "Shares",
+                                "Follows",
+                                "Shares /1k",
+                                "Saves /1k",
+                                "Follows /1k",
+                                "Skip rate",
+                                "View change",
+                                "Post",
+                              ].map((h) => (
+                                <th key={h}>{h}</th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {top.map((s) => {
+                              const v = dataset.videos.find(
+                                  (v) => v.id === s.videoId,
+                                ),
+                                link =
+                                  v?.[
+                                    s.platform === "Instagram"
+                                      ? "igUrl"
+                                      : s.platform === "TikTok"
+                                        ? "tiktokUrl"
+                                        : "youtubeUrl"
+                                  ];
+                              const prev = dataset.snapshots
+                                .filter(
+                                  (p) =>
+                                    p.videoId === s.videoId &&
+                                    p.platform === s.platform &&
+                                    p.date < s.date,
+                                )
+                                .sort((a, b) =>
+                                  b.date.localeCompare(a.date),
+                                )[0];
+                              const delta =
+                                prev &&
+                                number(prev.views) !== null &&
+                                number(s.views) !== null
+                                  ? number(s.views)! - number(prev.views)!
+                                  : null;
+                              return (
+                                <tr key={s.id}>
+                                  <td>
+                                    <strong>{s.title}</strong>
+                                    {isBreakout(s, typicalViews) && (
+                                      <span className="tiny-pill">
+                                        BREAKOUT
+                                      </span>
+                                    )}
+                                    <small>
+                                      {s.platform} · published{" "}
+                                      {dateLabel(
+                                        v?.[
+                                          s.platform === "Instagram"
+                                            ? "igDate"
+                                            : s.platform === "TikTok"
+                                              ? "tiktokDate"
+                                              : "youtubeDate"
+                                        ] || "",
+                                      )}
+                                    </small>
+                                  </td>
+                                  <td>{dateLabel(s.date)}</td>
+                                  <td>{fmt(number(s.views))}</td>
+                                  <td>{fmt(number(s.likes))}</td>
+                                  <td>
+                                    {engagement(s) === null
+                                      ? "—"
+                                      : fmt(engagement(s), 2) + "%"}
+                                  </td>
+                                  <td>
+                                    {averageWatchedPercent(s, v) === null
+                                      ? "—"
+                                      : fmt(averageWatchedPercent(s, v), 1) +
+                                        "%"}
+                                  </td>
+                                  <td>{fmt(number(s.saves))}</td>
+                                  <td>{fmt(number(s.shares))}</td>
+                                  <td>{fmt(number(s.follows))}</td>
+                                  <td>{fmt(perThousand(s, ["shares"]), 1)}</td>
+                                  <td>{fmt(perThousand(s, ["saves"]), 1)}</td>
+                                  <td>{fmt(perThousand(s, ["follows"]), 1)}</td>
+                                  <td>
+                                    {number(s.skipRate) === null
+                                      ? "—"
+                                      : fmt(number(s.skipRate), 1) + "%"}
+                                  </td>
+                                  <td>
+                                    {delta === null
+                                      ? "—"
+                                      : (delta > 0 ? "+" : "") + fmt(delta)}
+                                  </td>
+                                  <td>
+                                    {link ? (
+                                      <a
+                                        className="text-link"
+                                        href={link}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                      >
+                                        Open <ExternalLink size={12} />
+                                      </a>
+                                    ) : (
+                                      "—"
+                                    )}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                      {!top.length && (
+                        <Empty text="No performance observations in this date range." />
+                      )}
+                    </section>
+                    <div className="dashboard-middle">
+                      <section className="panel">
+                        <div className="panel-heading">
+                          <h2>Category comparison</h2>
+                        </div>
+                        <div className="table-scroll">
+                          <table>
+                            <thead>
+                              <tr>
+                                <th>Category</th>
+                                <th>Sample</th>
+                                <th>Median views</th>
+                                <th>Median shares /1k</th>
+                                <th>Eng. rate</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {categoryStats(observed, dataset.videos).map(
+                                (c) => (
+                                  <tr key={c.category}>
+                                    <td>{c.category}</td>
+                                    <td>
+                                      {c.sample}
+                                      {c.sample < 5 ? " · small sample" : ""}
+                                    </td>
+                                    <td>{fmt(c.medianViews)}</td>
+                                    <td>{fmt(c.medianShares, 1)}</td>
+                                    <td>
+                                      {c.engagement === null
+                                        ? "—"
+                                        : fmt(c.engagement, 2) + "%"}
+                                    </td>
+                                  </tr>
+                                ),
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
+                      </section>
+                      <section className="panel weekday-panel">
+                        <div className="panel-heading">
+                          <h2>Views by weekday posted</h2>
+                        </div>
+                        {weekdayViews(
+                          observed,
+                          dataset.videos,
+                          analyticsPlatform,
+                        ).map((row) => (
+                          <div className="snapshot-line" key={row.day}>
+                            <span>
+                              {row.day} · {row.count}{" "}
+                              {row.count === 1 ? "video" : "videos"}
+                            </span>
+                            <strong>{fmt(row.mean)} mean views</strong>
+                          </div>
+                        ))}
+                        <p className="muted small">
+                          Uses each video&apos;s recorded publish date on this
+                          platform. Small samples describe your data and do not
+                          show the best day to post.
+                        </p>
+                      </section>
+                      <section className="panel metric-notes">
+                        <div className="panel-heading">
+                          <h2>Behind the numbers</h2>
+                        </div>
+                        <p>
+                          Engagement rate = recorded interactions ÷ views × 100.
+                          If interactions are missing, the app uses likes +
+                          comments + shares + saves only when all four are
+                          recorded.
+                        </p>
+                        <p>
+                          Average watched = average watch seconds ÷ the actual
+                          duration of this platform version × 100. Missing or
+                          zero duration is shown as unknown; loops can exceed
+                          100%. Rates are averaged across complete observations.
+                          A dash means unknown, not zero. View change compares
+                          consecutive recorded observations and can be negative
+                          after a platform correction.
+                        </p>
+                        <p>
+                          Category samples count video-platform observations.
+                          Platform definitions differ; comparisons describe
+                          recorded data and do not establish causality.
+                        </p>
+                      </section>
+                    </div>
+                    <MonthlyReport
+                      videos={dataset.videos}
+                      snapshots={dataset.snapshots}
+                      deals={dataset.deals ?? []}
+                    />
                   </>
                 )}
                 {path === "ideas" && (
@@ -1858,335 +2080,6 @@ export default function Studio() {
                     writable={canWrite}
                     onSave={(record) => save("deals", record, dataset, false)}
                   />
-                )}
-                {path === "analytics" && (
-                  <>
-                    <div className="section-top">
-                      <h2>{analyticsPlatform} analytics</h2>
-                      {rangeControl}
-                    </div>
-                    {analyticsPlatformControl}
-                    <PeriodCards
-                      videos={dataset.videos}
-                      snapshots={dataset.snapshots}
-                      platform={analyticsPlatform}
-                      start={start}
-                      end={end}
-                    />
-                    <MonthlyReport
-                      videos={dataset.videos}
-                      snapshots={dataset.snapshots}
-                      deals={dataset.deals ?? []}
-                    />
-                    <h2 className="totals-heading">
-                      Totals for every video recorded in this range
-                    </h2>
-                    <div className="stats-grid">
-                      <Stat
-                        label={analyticsPlatform + " recorded views"}
-                        value={fmt(viewTotal)}
-                        icon={<PlatformIcon platform={analyticsPlatform} />}
-                        detail={observed.length + " latest video observations"}
-                      />
-                      <Stat
-                        label="Avg. engagement rate"
-                        value={avgRate === null ? "—" : fmt(avgRate, 2) + "%"}
-                        icon={<Flame size={17} />}
-                        detail={
-                          engagementRates.length +
-                          " complete " +
-                          analyticsPlatform +
-                          " observations"
-                        }
-                      />
-                      <Stat
-                        label="Recorded engagement"
-                        value={fmt(
-                          sum(
-                            observed.map(
-                              (s) =>
-                                number(s.interactions) ??
-                                (["likes", "comments", "shares", "saves"].every(
-                                  (k) => number(s[k]) !== null,
-                                )
-                                  ? sum(
-                                      [
-                                        "likes",
-                                        "comments",
-                                        "shares",
-                                        "saves",
-                                      ].map((k) => number(s[k])),
-                                    )
-                                  : null),
-                            ),
-                          ),
-                        )}
-                        icon={<Flame size={17} />}
-                        detail="Interactions or complete component sums"
-                      />
-                    </div>
-                    <div className="dashboard-middle">
-                      <section className="panel">
-                        <div className="panel-heading">
-                          <h2>Observation history</h2>
-                        </div>
-                        {points.length ? (
-                          <ViewsChart points={points} />
-                        ) : (
-                          <Empty text="No recorded metrics in this date range." />
-                        )}
-                        <p className="chart-footer">
-                          Total of each video&apos;s last recorded views as of
-                          each date, not views gained that day. A rise can also
-                          mean a video was recorded for the first time.
-                        </p>
-                      </section>
-                      <section className="panel">
-                        <div className="panel-heading">
-                          <h2>Views by category</h2>
-                        </div>
-                        {categoryPoints.length ? (
-                          <CategoryChart points={categoryPoints} />
-                        ) : (
-                          <Empty text="More observations will bring this into focus." />
-                        )}
-                      </section>
-                    </div>
-                    <section className="panel analytics-table">
-                      <div className="panel-heading">
-                        <div>
-                          <h2>Stories that resonated</h2>
-                          <p className="muted small">
-                            Latest observation per video and platform within the
-                            selected dates
-                          </p>
-                        </div>
-                        <select
-                          aria-label="Sort performance"
-                          value={topSort}
-                          onChange={(e) => setTopSort(e.target.value)}
-                        >
-                          <option value="views">By views</option>
-                          <option value="engagement">By engagement rate</option>
-                          <option value="saves">By saves</option>
-                          <option value="shares">By shares</option>
-                          <option value="follows">By followers gained</option>
-                        </select>
-                      </div>
-                      <div className="table-scroll">
-                        <table>
-                          <thead>
-                            <tr>
-                              {[
-                                "Content / platform",
-                                "Observed",
-                                "Views",
-                                "Likes",
-                                "Eng. rate",
-                                "Avg. watched",
-                                "Saves",
-                                "Shares",
-                                "Follows",
-                                "Shares /1k",
-                                "Saves /1k",
-                                "Follows /1k",
-                                "Skip rate",
-                                "View change",
-                                "Post",
-                              ].map((h) => (
-                                <th key={h}>{h}</th>
-                              ))}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {top.map((s) => {
-                              const v = dataset.videos.find(
-                                  (v) => v.id === s.videoId,
-                                ),
-                                link =
-                                  v?.[
-                                    s.platform === "Instagram"
-                                      ? "igUrl"
-                                      : s.platform === "TikTok"
-                                        ? "tiktokUrl"
-                                        : "youtubeUrl"
-                                  ];
-                              const prev = dataset.snapshots
-                                .filter(
-                                  (p) =>
-                                    p.videoId === s.videoId &&
-                                    p.platform === s.platform &&
-                                    p.date < s.date,
-                                )
-                                .sort((a, b) =>
-                                  b.date.localeCompare(a.date),
-                                )[0];
-                              const delta =
-                                prev &&
-                                number(prev.views) !== null &&
-                                number(s.views) !== null
-                                  ? number(s.views)! - number(prev.views)!
-                                  : null;
-                              return (
-                                <tr key={s.id}>
-                                  <td>
-                                    <strong>{s.title}</strong>
-                                    <small>
-                                      {s.platform} · published{" "}
-                                      {dateLabel(
-                                        v?.[
-                                          s.platform === "Instagram"
-                                            ? "igDate"
-                                            : s.platform === "TikTok"
-                                              ? "tiktokDate"
-                                              : "youtubeDate"
-                                        ] || "",
-                                      )}
-                                    </small>
-                                  </td>
-                                  <td>{dateLabel(s.date)}</td>
-                                  <td>{fmt(number(s.views))}</td>
-                                  <td>{fmt(number(s.likes))}</td>
-                                  <td>
-                                    {engagement(s) === null
-                                      ? "—"
-                                      : fmt(engagement(s), 2) + "%"}
-                                  </td>
-                                  <td>
-                                    {averageWatchedPercent(s, v) === null
-                                      ? "—"
-                                      : fmt(averageWatchedPercent(s, v), 1) +
-                                        "%"}
-                                  </td>
-                                  <td>{fmt(number(s.saves))}</td>
-                                  <td>{fmt(number(s.shares))}</td>
-                                  <td>{fmt(number(s.follows))}</td>
-                                  <td>{fmt(perThousand(s, ["shares"]), 1)}</td>
-                                  <td>{fmt(perThousand(s, ["saves"]), 1)}</td>
-                                  <td>{fmt(perThousand(s, ["follows"]), 1)}</td>
-                                  <td>
-                                    {number(s.skipRate) === null
-                                      ? "—"
-                                      : fmt(number(s.skipRate), 1) + "%"}
-                                  </td>
-                                  <td>
-                                    {delta === null
-                                      ? "—"
-                                      : (delta > 0 ? "+" : "") + fmt(delta)}
-                                  </td>
-                                  <td>
-                                    {link ? (
-                                      <a
-                                        className="text-link"
-                                        href={link}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                      >
-                                        Open <ExternalLink size={12} />
-                                      </a>
-                                    ) : (
-                                      "—"
-                                    )}
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                      {!top.length && (
-                        <Empty text="No performance observations in this date range." />
-                      )}
-                    </section>
-                    <div className="dashboard-middle">
-                      <section className="panel">
-                        <div className="panel-heading">
-                          <h2>Category comparison</h2>
-                        </div>
-                        <div className="table-scroll">
-                          <table>
-                            <thead>
-                              <tr>
-                                <th>Category</th>
-                                <th>Sample</th>
-                                <th>Median views</th>
-                                <th>Median shares /1k</th>
-                                <th>Eng. rate</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {categoryStats(observed, dataset.videos).map(
-                                (c) => (
-                                  <tr key={c.category}>
-                                    <td>{c.category}</td>
-                                    <td>
-                                      {c.sample}
-                                      {c.sample < 5 ? " · small sample" : ""}
-                                    </td>
-                                    <td>{fmt(c.medianViews)}</td>
-                                    <td>{fmt(c.medianShares, 1)}</td>
-                                    <td>
-                                      {c.engagement === null
-                                        ? "—"
-                                        : fmt(c.engagement, 2) + "%"}
-                                    </td>
-                                  </tr>
-                                ),
-                              )}
-                            </tbody>
-                          </table>
-                        </div>
-                      </section>
-                      <section className="panel weekday-panel">
-                        <div className="panel-heading">
-                          <h2>Views by weekday posted</h2>
-                        </div>
-                        {weekdayViews(
-                          observed,
-                          dataset.videos,
-                          analyticsPlatform,
-                        ).map((row) => (
-                          <div className="snapshot-line" key={row.day}>
-                            <span>
-                              {row.day} · {row.count}{" "}
-                              {row.count === 1 ? "video" : "videos"}
-                            </span>
-                            <strong>{fmt(row.mean)} mean views</strong>
-                          </div>
-                        ))}
-                        <p className="muted small">
-                          Uses each video&apos;s recorded publish date on this
-                          platform. Small samples describe your data and do not
-                          show the best day to post.
-                        </p>
-                      </section>
-                      <section className="panel metric-notes">
-                        <div className="panel-heading">
-                          <h2>Behind the numbers</h2>
-                        </div>
-                        <p>
-                          Engagement rate = recorded interactions ÷ views × 100.
-                          If interactions are missing, the app uses likes +
-                          comments + shares + saves only when all four are
-                          recorded.
-                        </p>
-                        <p>
-                          Average watched = average watch seconds ÷ the actual
-                          duration of this platform version × 100. Missing or
-                          zero duration is shown as unknown; loops can exceed
-                          100%. Rates are averaged across complete observations.
-                          A dash means unknown, not zero. View change compares
-                          consecutive recorded observations and can be negative
-                          after a platform correction.
-                        </p>
-                        <p>
-                          Category samples count video-platform observations.
-                          Platform definitions differ; comparisons describe
-                          recorded data and do not establish causality.
-                        </p>
-                      </section>
-                    </div>
-                  </>
                 )}
                 {path === "settings" && (
                   <div className="settings-grid">

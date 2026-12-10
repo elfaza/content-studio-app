@@ -211,7 +211,7 @@ test('category picker lists, searches, and saves new categories', async ({page})
   await page.goto('/dashboard');
   await page.getByLabel('Workspace password').fill(process.env.E2E_PASSWORD || 'content-studio-local-2026');
   await page.getByRole('button', {name:'Enter your studio'}).click();
-  await expect(page.locator('.stats-grid')).toBeVisible();
+  await expect(page.locator('.totals-grid')).toBeVisible();
   await page.getByRole('button', {name:'Capture idea',exact:true}).click();
   const category=page.getByRole('combobox',{name:'Category',exact:true});
   await category.click();
@@ -245,7 +245,7 @@ test('post links show in the idea and opening the editor never saves', async ({p
   await page.goto('/dashboard');
   await page.getByLabel('Workspace password').fill(process.env.E2E_PASSWORD || 'content-studio-local-2026');
   await page.getByRole('button',{name:'Enter your studio'}).click();
-  await expect(page.locator('.stats-grid')).toBeVisible();
+  await expect(page.locator('.totals-grid')).toBeVisible();
   await page.getByRole('button',{name:'Capture idea',exact:true}).click();
   await page.getByLabel('Content title',{exact:true}).fill(title);
   await page.getByRole('button',{name:'Save changes'}).click();
@@ -285,7 +285,7 @@ test('choosing Published opens the linked post form instead of an error', async 
   await page.goto('/dashboard');
   await page.getByLabel('Workspace password').fill(process.env.E2E_PASSWORD || 'content-studio-local-2026');
   await page.getByRole('button',{name:'Enter your studio'}).click();
-  await expect(page.locator('.stats-grid')).toBeVisible();
+  await expect(page.locator('.totals-grid')).toBeVisible();
   await page.getByRole('button',{name:'Capture idea',exact:true}).click();
   await page.getByLabel('Content title',{exact:true}).fill(title);
   await page.getByRole('button',{name:'Save changes'}).click();
@@ -306,7 +306,7 @@ test('cancel idea requires a reason, persists it, stops plans, and can be restor
   await page.goto('/dashboard');
   await page.getByLabel('Workspace password').fill(process.env.E2E_PASSWORD || 'content-studio-local-2026');
   await page.getByRole('button',{name:'Enter your studio'}).click();
-  await expect(page.locator('.stats-grid')).toBeVisible();
+  await expect(page.locator('.totals-grid')).toBeVisible();
   await page.getByRole('button',{name:'Capture idea',exact:true}).click();
   await page.getByLabel('Content title',{exact:true}).fill(title);
   await page.getByRole('combobox',{name:'Production stage',exact:true}).selectOption('Filming');
@@ -354,7 +354,7 @@ test('pipeline cancellation prompts for a reason without saving on open', async 
   await page.goto('/dashboard');
   await page.getByLabel('Workspace password').fill(process.env.E2E_PASSWORD || 'content-studio-local-2026');
   await page.getByRole('button',{name:'Enter your studio'}).click();
-  await expect(page.locator('.stats-grid')).toBeVisible();
+  await expect(page.locator('.totals-grid')).toBeVisible();
   await page.getByRole('button',{name:'Capture idea',exact:true}).click();
   await page.getByLabel('Content title',{exact:true}).fill(title);
   await page.getByRole('button',{name:'Save changes',exact:true}).click();
@@ -385,7 +385,7 @@ test('platform versions stay in one card and analytics never mix platforms', asy
     await expect.poll(async()=> (await page.request.post('/api/session',{headers:{Origin:new URL(page.url()).origin},data:{password:process.env.E2E_PASSWORD || 'content-studio-local-2026'}})).status(),{timeout:70000,intervals:[10000]}).toBe(200);
     await page.goto('/dashboard');
   }
-  await expect(page.locator('.stats-grid')).toBeVisible();
+  await expect(page.locator('.totals-grid')).toBeVisible();
   expect((await (await page.request.get('/api/studio')).json()).mode).toBe('demo');
   await page.evaluate(() => {
     const dataset=JSON.parse(localStorage.getItem('cs-hosted-demo') || localStorage.getItem('cs-offline')!);
@@ -429,9 +429,9 @@ test('platform versions stay in one card and analytics never mix platforms', asy
   await page.goto('/dashboard');
   const tabs=page.getByRole('group',{name:'Analytics platform',exact:true});
   await expect(tabs.getByRole('button',{name:'Instagram',exact:true})).toHaveAttribute('aria-pressed','true');
-  await expect(page.locator('.stats-grid')).toContainText('3,779');await expect(page.locator('.stats-grid')).not.toContainText('4,024');
+  await expect(page.locator('.totals-grid')).toContainText('3,779');await expect(page.locator('.totals-grid')).not.toContainText('4,024');
   await tabs.getByRole('button',{name:'TikTok',exact:true}).click();
-  await expect(page.locator('.stats-grid')).toContainText('245');await expect(page.locator('.story-table')).not.toContainText('Instagram');
+  await expect(page.locator('.totals-grid')).toContainText('245');await expect(page.locator('.analytics-table')).not.toContainText('Instagram');
   await page.goto('/analytics');
   await expect(page.getByRole('heading',{name:'TikTok analytics',exact:true})).toBeVisible();
   await expect(page.locator('.analytics-table tbody tr')).toHaveCount(1);
