@@ -4,6 +4,7 @@ import {
   manualMetrics,
   missingMetrics,
   missingFields,
+  carried,
 } from "../src/lib/performance";
 
 const snap = (data: Record<string, string>): RecordData => ({
@@ -66,7 +67,7 @@ describe("metric coverage", () => {
     ]);
     expect(manualMetrics("YouTube")).toHaveLength(6);
   });
-  it("keeps earlier saves and watched-full visible, but not views", () => {
+  it("carries every earlier value forward without changing the history", () => {
     const old = snap({ ...full, id: "o", date: "2026-12-01" });
     const now = snap({
       ...full,
@@ -74,7 +75,11 @@ describe("metric coverage", () => {
       saves: "",
       watchedFull: "",
     });
-    expect(keys("Instagram", now, [old, now])).toEqual(["views"]);
+    expect(keys("Instagram", now, [old, now])).toEqual([]);
+    expect(carried(now, [old, now]).views).toBe("10");
+    expect(now.views).toBe("");
+    // A later observation is never used to fill an earlier one.
+    expect(carried({ ...old, views: "" }, [snap(full)]).views).toBe("");
   });
   it("missingFields follows the shown platforms and duration", () => {
     const video: RecordData = {

@@ -39,9 +39,8 @@ export function averageWatchedPercent(
   );
 }
 
-// Metrics a newer observation often lacks (manual entry, or not returned by sync).
-const keptMetrics = ["avgWatch", "watchedFull", "reposts", "saves"];
-// Display-only fallback. Never copy an older metric into a new observation.
+// Observations are history: a blank in a newer one means "not recorded again",
+// so summaries show the last recorded value. Display only; never written back.
 export function lastKnown(
   snapshot: RecordData | undefined,
   snapshots: RecordData[],
@@ -49,7 +48,6 @@ export function lastKnown(
 ) {
   if (!snapshot) return undefined;
   if (number(snapshot[key]) !== null) return snapshot;
-  if (!keptMetrics.includes(key)) return undefined;
   return snapshots
     .filter(
       (s) =>
@@ -86,6 +84,18 @@ export const metricLabels: Record<MetricKey, string> = {
   watchedFull: "Watched full",
 };
 const allMetrics = Object.keys(metricLabels) as MetricKey[];
+// A copy of one observation with its blank metrics filled from earlier history.
+export function carried(
+  snapshot: RecordData,
+  snapshots: RecordData[],
+): RecordData {
+  const filled = { ...snapshot };
+  for (const key of allMetrics) {
+    const source = lastKnown(snapshot, snapshots, key);
+    if (source) filled[key] = source[key];
+  }
+  return filled;
+}
 // What each platform is expected to report, and what its sync can fill.
 // Keep `auto` in step with the metrics saved by the Instagram/TikTok sync.
 const coverage: Record<string, { expected: MetricKey[]; auto: MetricKey[] }> = {
@@ -174,11 +184,13 @@ export function platformPerformance(
   );
   const dates = [...new Set(rows.map((s) => s.date))].sort();
   return {
-    observed: latest(rows),
+    observed: latest(rows).map((s) => carried(s, snapshots)),
     points: dates.map((date) => ({
       date,
       views: sum(
-        latest(rows.filter((s) => s.date === date)).map((s) => number(s.views)),
+        latest(rows.filter((s) => s.date === date)).map((s) =>
+          number(carried(s, snapshots).views),
+        ),
       ),
     })),
   };

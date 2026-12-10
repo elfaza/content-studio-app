@@ -197,16 +197,20 @@ export function PublishedPlatforms({
           const watchPercent = watch
             ? averageWatchedPercent(watch, video)
             : null;
+          const views = lastKnown(snapshot, snapshots, "views");
+          const likes = lastKnown(snapshot, snapshots, "likes");
+          const comments = lastKnown(snapshot, snapshots, "comments");
+          const shares = lastKnown(snapshot, snapshots, "shares");
           const reposts = lastKnown(snapshot, snapshots, "reposts");
           const saves = lastKnown(snapshot, snapshots, "saves");
           const finished = lastKnown(snapshot, snapshots, "watchedFull");
           // Third item: the observation the value came from.
           const metrics: [string, string, RecordData?][] = [
             ["Duration", duration === null ? "—" : format(duration) + " sec"],
-            ["Views", format(number(snapshot?.views))],
-            ["Likes", format(number(snapshot?.likes))],
-            ["Comments", format(number(snapshot?.comments))],
-            ["Shares", format(number(snapshot?.shares))],
+            ["Views", format(number(views?.views)), views],
+            ["Likes", format(number(likes?.likes)), likes],
+            ["Comments", format(number(comments?.comments)), comments],
+            ["Shares", format(number(shares?.shares)), shares],
             ...(p === "YouTube"
               ? []
               : ([
