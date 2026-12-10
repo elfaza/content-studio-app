@@ -39,23 +39,32 @@ export function averageWatchedPercent(
   );
 }
 
+// Metrics a newer observation often lacks (manual entry, or not returned by sync).
+const keptMetrics = ["avgWatch", "watchedFull", "reposts", "saves"];
 // Display-only fallback. Never copy an older metric into a new observation.
-export function watchObservation(
+export function lastKnown(
   snapshot: RecordData | undefined,
   snapshots: RecordData[],
+  key: string,
 ) {
   if (!snapshot) return undefined;
-  if (number(snapshot.avgWatch) !== null) return snapshot;
+  if (number(snapshot[key]) !== null) return snapshot;
+  if (!keptMetrics.includes(key)) return undefined;
   return snapshots
     .filter(
       (s) =>
         s.videoId === snapshot.videoId &&
         s.platform === snapshot.platform &&
         s.date <= snapshot.date &&
-        number(s.avgWatch) !== null,
+        number(s[key]) !== null,
     )
     .sort((a, b) => b.date.localeCompare(a.date))[0];
 }
+
+export const watchObservation = (
+  snapshot: RecordData | undefined,
+  snapshots: RecordData[],
+) => lastKnown(snapshot, snapshots, "avgWatch");
 
 export type MetricKey =
   | "views"
@@ -113,13 +122,8 @@ export function missingMetrics(
 ) {
   const entry = coverage[platform];
   if (!entry) return [];
-  const watch = watchObservation(snapshot, snapshots);
   return entry.expected
-    .filter((k) =>
-      k === "avgWatch"
-        ? number(watch?.avgWatch) === null
-        : number(snapshot?.[k]) === null,
-    )
+    .filter((k) => !lastKnown(snapshot, snapshots, k))
     .map((key) => ({ key, auto: entry.auto.includes(key) }));
 }
 
@@ -136,21 +140,24 @@ export function shownPlatforms(
         observations.some((s) => s.platform === p)),
   );
 }
-export function needsCompleting(
+// Every blank field on any shown platform of one video.
+export function missingFields(
   video: RecordData,
   snapshots: RecordData[],
   filter: string,
 ) {
   const observations = latest(snapshots.filter((s) => s.videoId === video.id));
-  return shownPlatforms(video, observations, filter).some(
-    (p) =>
-      publishedDuration(video, p) === null ||
-      missingMetrics(
-        p,
-        observations.find((s) => s.platform === p),
-        snapshots,
-      ).length > 0,
-  );
+  const fields = new Set<MetricKey | "duration">();
+  for (const p of shownPlatforms(video, observations, filter)) {
+    if (publishedDuration(video, p) === null) fields.add("duration");
+    for (const m of missingMetrics(
+      p,
+      observations.find((s) => s.platform === p),
+      snapshots,
+    ))
+      fields.add(m.key);
+  }
+  return fields;
 }
 
 export function platformPerformance(

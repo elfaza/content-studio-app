@@ -16,7 +16,7 @@ import {
   missingMetrics,
   publishedDuration,
   shownPlatforms,
-  watchObservation,
+  lastKnown,
 } from "@/lib/performance";
 
 const format = (value: number | null) =>
@@ -190,112 +190,113 @@ export function PublishedPlatforms({
       </button>
       <div className="published-platforms" aria-label="Performance by platform">
         {shownPlatforms(video, observations, filter).map((p) => {
-            const snapshot = observations.find((s) => s.platform === p);
-            const link = video[platformPrefix(p) + "Url"];
-            const duration = publishedDuration(video, p);
-            const watch = watchObservation(snapshot, snapshots);
-            const watchPercent = watch
-              ? averageWatchedPercent(watch, video)
-              : null;
-            const metrics: [string, string][] = [
-              ["Duration", duration === null ? "—" : format(duration) + " sec"],
-              ["Views", format(number(snapshot?.views))],
-              ["Likes", format(number(snapshot?.likes))],
-              ["Comments", format(number(snapshot?.comments))],
-              ["Shares", format(number(snapshot?.shares))],
-              ...(p === "YouTube"
-                ? []
-                : ([
-                    ["Reposts", format(number(snapshot?.reposts))],
-                    ["Saves", format(number(snapshot?.saves))],
-                  ] as [string, string][])),
-              [
-                "Avg. watched",
-                watchPercent === null ? "—" : format(watchPercent) + "%",
-              ],
-              [
-                "Watched full",
-                number(snapshot?.watchedFull) === null
-                  ? "—"
-                  : format(number(snapshot?.watchedFull)) + "%",
-              ],
-            ];
-            const missing = missingMetrics(p, snapshot, snapshots);
-            const durationMissing = duration === null;
-            return (
-              <section
-                className="published-platform"
-                key={p}
-                aria-label={p + " performance"}
-              >
-                <div className="platform-row-heading">
-                  <h4>
-                    {link ? (
-                      <a href={link} target="_blank" rel="noreferrer">
-                        {p} <ExternalLink size={12} />
-                      </a>
-                    ) : (
-                      p
-                    )}
-                  </h4>
-                  <span className="small muted">
-                    {snapshot
-                      ? "Updated " + dateLabel(snapshot.date)
-                      : "No snapshots yet"}
-                  </span>
-                </div>
-                <dl className="platform-metrics">
-                  {metrics.map(([label, value]) => (
-                    <div key={label}>
-                      <dt>{label}</dt>
-                      <dd>
-                        {value}
-                        {label === "Avg. watched" &&
-                          watchPercent !== null &&
-                          watch &&
-                          watch !== snapshot && (
-                            <div
-                              className="small muted"
-                              title={"Previous observation: " + watch.date}
-                            >
-                              Last available · {dateLabel(watch.date)}
-                            </div>
-                          )}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-                {missing.length || durationMissing ? (
-                  <div className="data-gap">
-                    <p className="small">
-                      <strong>Incomplete data:</strong>{" "}
-                      {[
-                        ...(durationMissing ? ["Duration (Manual)"] : []),
-                        ...missing.map(
-                          (m) =>
-                            `${metricLabels[m.key]} (${m.auto ? "Auto-sync" : "Manual"}${p === "Instagram" && m.key === "avgWatch" ? ", Reels only" : ""})`,
-                        ),
-                      ].join(" · ")}
-                    </p>
-                    {onComplete && (
-                      <button
-                        type="button"
-                        className="button subtle"
-                        disabled={!canEdit}
-                        onClick={() =>
-                          onComplete(p, !missing.length && durationMissing)
-                        }
-                      >
-                        Complete
-                      </button>
-                    )}
+          const snapshot = observations.find((s) => s.platform === p);
+          const link = video[platformPrefix(p) + "Url"];
+          const duration = publishedDuration(video, p);
+          const watch = lastKnown(snapshot, snapshots, "avgWatch");
+          const watchPercent = watch
+            ? averageWatchedPercent(watch, video)
+            : null;
+          const reposts = lastKnown(snapshot, snapshots, "reposts");
+          const saves = lastKnown(snapshot, snapshots, "saves");
+          const finished = lastKnown(snapshot, snapshots, "watchedFull");
+          // Third item: the observation the value came from.
+          const metrics: [string, string, RecordData?][] = [
+            ["Duration", duration === null ? "—" : format(duration) + " sec"],
+            ["Views", format(number(snapshot?.views))],
+            ["Likes", format(number(snapshot?.likes))],
+            ["Comments", format(number(snapshot?.comments))],
+            ["Shares", format(number(snapshot?.shares))],
+            ...(p === "YouTube"
+              ? []
+              : ([
+                  ["Reposts", format(number(reposts?.reposts)), reposts],
+                  ["Saves", format(number(saves?.saves)), saves],
+                ] as [string, string, RecordData?][])),
+            [
+              "Avg. watched",
+              watchPercent === null ? "—" : format(watchPercent) + "%",
+              watchPercent === null ? undefined : watch,
+            ],
+            [
+              "Watched full",
+              finished ? format(number(finished.watchedFull)) + "%" : "—",
+              finished,
+            ],
+          ];
+          const missing = missingMetrics(p, snapshot, snapshots);
+          const durationMissing = duration === null;
+          return (
+            <section
+              className="published-platform"
+              key={p}
+              aria-label={p + " performance"}
+            >
+              <div className="platform-row-heading">
+                <h4>
+                  {link ? (
+                    <a href={link} target="_blank" rel="noreferrer">
+                      {p} <ExternalLink size={12} />
+                    </a>
+                  ) : (
+                    p
+                  )}
+                </h4>
+                <span className="small muted">
+                  {snapshot
+                    ? "Updated " + dateLabel(snapshot.date)
+                    : "No snapshots yet"}
+                </span>
+              </div>
+              <dl className="platform-metrics">
+                {metrics.map(([label, value, source]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>
+                      {value}
+                      {source && source !== snapshot && (
+                        <div
+                          className="small muted"
+                          title={"Previous observation: " + source.date}
+                        >
+                          Last available · {dateLabel(source.date)}
+                        </div>
+                      )}
+                    </dd>
                   </div>
-                ) : (
-                  <p className="small muted data-gap">Data complete</p>
-                )}
-              </section>
-            );
-          })}
+                ))}
+              </dl>
+              {missing.length || durationMissing ? (
+                <div className="data-gap">
+                  <p className="small">
+                    <strong>Incomplete data:</strong>{" "}
+                    {[
+                      ...(durationMissing ? ["Duration (Manual)"] : []),
+                      ...missing.map(
+                        (m) =>
+                          `${metricLabels[m.key]} (${m.auto ? "Auto-sync" : "Manual"}${p === "Instagram" && m.key === "avgWatch" ? ", Reels only" : ""})`,
+                      ),
+                    ].join(" · ")}
+                  </p>
+                  {onComplete && (
+                    <button
+                      type="button"
+                      className="button subtle"
+                      disabled={!canEdit}
+                      onClick={() =>
+                        onComplete(p, !missing.length && durationMissing)
+                      }
+                    >
+                      Complete
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <p className="small muted data-gap">Data complete</p>
+              )}
+            </section>
+          );
+        })}
         <div
           className="published-sync-status small muted"
           role="status"

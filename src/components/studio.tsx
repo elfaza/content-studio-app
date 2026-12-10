@@ -44,6 +44,7 @@ import {
   RecordData,
   dayAdd,
   engagement,
+  latest,
   number,
   platforms,
   platformPrefix,
@@ -58,7 +59,8 @@ import {
   platformPerformance,
   averageWatchedPercent,
   publishedDate,
-  needsCompleting,
+  missingFields,
+  metricLabels,
   weekdayViews,
 } from "@/lib/performance";
 import { PublishedPlatforms, ObservationHistory } from "./published-platforms";
@@ -179,7 +181,7 @@ export default function Studio() {
     [calendarView, setCalendarView] = useState("month"),
     [week, setWeek] = useState(today()),
     [light, setLight] = useState(true),
-    [incompleteOnly, setIncompleteOnly] = useState(false);
+    [missingFilter, setMissingFilter] = useState("");
   const {
     data: fresh,
     error,
@@ -369,10 +371,19 @@ export default function Studio() {
     .sort((a, b) =>
       publishedDate(b, platform).localeCompare(publishedDate(a, platform)),
     );
-  const incompleteVideos = matchedVideos.filter((v) =>
-    needsCompleting(v, dataset?.snapshots ?? [], platform),
-  );
-  const filteredVideos = incompleteOnly ? incompleteVideos : matchedVideos;
+  const gaps = matchedVideos.map((video) => ({
+    video,
+    fields: missingFields(video, dataset?.snapshots ?? [], platform),
+  }));
+  const withGap = (field: string) =>
+    gaps.filter((g) =>
+      field === "any"
+        ? g.fields.size > 0
+        : (g.fields as Set<string>).has(field),
+    );
+  const filteredVideos = missingFilter
+    ? withGap(missingFilter).map((g) => g.video)
+    : matchedVideos;
   const plannedIdeas = ideaCalendarPlans(
     dataset?.ideas ?? [],
     dataset?.schedule ?? [],
@@ -1635,16 +1646,25 @@ export default function Studio() {
                     <div className="section-top">
                       <h2>{filteredVideos.length} stories shared</h2>
                       <div className="button-group">
-                        <button
-                          type="button"
-                          className={
-                            "button " + (incompleteOnly ? "primary" : "outline")
-                          }
-                          aria-pressed={incompleteOnly}
-                          onClick={() => setIncompleteOnly(!incompleteOnly)}
+                        <select
+                          className="completeness-filter"
+                          aria-label="Filter by missing data"
+                          value={missingFilter}
+                          onChange={(e) => setMissingFilter(e.target.value)}
                         >
-                          Needs completing ({incompleteVideos.length})
-                        </button>
+                          <option value="">All data states</option>
+                          <option value="any">
+                            Needs completing ({withGap("any").length})
+                          </option>
+                          {[
+                            ["duration", "Duration"],
+                            ...Object.entries(metricLabels),
+                          ].map(([key, label]) => (
+                            <option key={key} value={key}>
+                              Missing {label} ({withGap(key).length})
+                            </option>
+                          ))}
+                        </select>
                         <button
                           className="button outline"
                           disabled={!canWrite || !dataset.videos.length}
@@ -1704,14 +1724,14 @@ export default function Studio() {
                                       record: v,
                                       title: "Publishing details",
                                     });
-                                  // Reuse today's observation (one per video/platform/day);
-                                  // otherwise start blank, never copying older cumulative values.
-                                  const existing = dataset.snapshots.find(
-                                    (s) =>
-                                      s.videoId === v.id &&
-                                      s.platform === p &&
-                                      s.date === today(),
-                                  );
+                                  // Edit the newest observation so a partial entry cannot blank
+                                  // the card; the correction history keeps the earlier values.
+                                  const existing = latest(
+                                    dataset.snapshots.filter(
+                                      (s) =>
+                                        s.videoId === v.id && s.platform === p,
+                                    ),
+                                  )[0];
                                   setEditing({
                                     entity: "snapshots",
                                     record: existing ?? {
@@ -1719,7 +1739,9 @@ export default function Studio() {
                                       title: v.title,
                                       platform: p,
                                     },
-                                    title: "Complete performance data",
+                                    title: existing
+                                      ? `Complete performance data · ${dateLabel(existing.date)}`
+                                      : "Complete performance data",
                                   });
                                 }}
                               />
@@ -1783,8 +1805,8 @@ export default function Studio() {
                       {!filteredVideos.length && (
                         <Empty
                           text={
-                            incompleteOnly && matchedVideos.length
-                              ? "Everything is complete."
+                            missingFilter && matchedVideos.length
+                              ? "Nothing is missing for this filter."
                               : "Your first published story belongs here. Add its post link to get started."
                           }
                         />

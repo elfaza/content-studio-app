@@ -3,7 +3,7 @@ import type { RecordData } from "../src/lib/domain";
 import {
   manualMetrics,
   missingMetrics,
-  needsCompleting,
+  missingFields,
 } from "../src/lib/performance";
 
 const snap = (data: Record<string, string>): RecordData => ({
@@ -59,7 +59,17 @@ describe("metric coverage", () => {
     expect(manualMetrics("Instagram")).toEqual(["watchedFull"]);
     expect(manualMetrics("YouTube")).toHaveLength(6);
   });
-  it("needsCompleting follows the shown platforms and duration", () => {
+  it("keeps earlier saves and watched-full visible, but not views", () => {
+    const old = snap({ ...full, id: "o", date: "2026-12-01" });
+    const now = snap({
+      ...full,
+      views: "",
+      saves: "",
+      watchedFull: "",
+    });
+    expect(keys("Instagram", now, [old, now])).toEqual(["views"]);
+  });
+  it("missingFields follows the shown platforms and duration", () => {
     const video: RecordData = {
       id: "v1",
       version: "1",
@@ -67,19 +77,16 @@ describe("metric coverage", () => {
       igUrl: "https://instagram.com/p/a/",
       igDuration: "30",
     };
-    expect(needsCompleting(video, [snap(full)], "All platforms")).toBe(false);
-    expect(
-      needsCompleting(video, [snap({ ...full, saves: "" })], "All platforms"),
-    ).toBe(true);
-    expect(
-      needsCompleting(
-        { ...video, igDuration: "" },
-        [snap(full)],
-        "All platforms",
-      ),
-    ).toBe(true);
+    const fields = (v: RecordData, s: RecordData, filter = "All platforms") => [
+      ...missingFields(v, [s], filter),
+    ];
+    expect(fields(video, snap(full))).toEqual([]);
+    expect(fields(video, snap({ ...full, saves: "" }))).toEqual(["saves"]);
+    expect(fields({ ...video, igDuration: "" }, snap(full))).toEqual([
+      "duration",
+    ]);
     // TikTok has no link or observation, so it is not shown and not counted.
-    expect(needsCompleting(video, [snap(full)], "TikTok")).toBe(false);
+    expect(fields(video, snap(full), "TikTok")).toEqual([]);
   });
 });
 

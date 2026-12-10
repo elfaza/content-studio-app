@@ -3297,4 +3297,8 @@ select:not([multiple]):not([size]) {
 .published-sync-status { margin-top: 10px; overflow-wrap: anywhere; }
 .published-sync-status p { margin: 5px 0; }
 .data-gap { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.completeness-filter {
+  width: auto;
+  max-width: 100%;
+}
 .data-gap p { margin: 0; overflow-wrap: anywhere; }
