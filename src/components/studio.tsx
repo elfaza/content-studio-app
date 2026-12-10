@@ -594,9 +594,14 @@ export default function Studio() {
   );
   if (session === "loading")
     return (
-      <div className="login-page">
-        <LoaderCircle className="spin" />
-        <p className="muted">Opening your studio…</p>
+      <div className="boot" role="status">
+        <div className="boot-frames" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
+        <strong className="boot-brand">content studio</strong>
+        <p>Opening your studio…</p>
       </div>
     );
   if (session === "locked")
@@ -898,7 +903,7 @@ export default function Studio() {
             </div>
           ))}
           {path === "settings" && (
-            <div className="section-top">
+            <div className="panel connect-panel">
               <p className="muted small">
                 Securely authorize the Google account that owns your tracker.
               </p>

@@ -10,6 +10,8 @@ import {
   BarChart,
   Bar,
 } from "recharts";
+const compact = new Intl.NumberFormat("en", { notation: "compact" });
+
 export function ViewsChart({
   points,
 }: {
@@ -38,7 +40,8 @@ export function ViewsChart({
             tickLine={false}
             axisLine={false}
             tick={{ fill: "var(--muted)", fontSize: 13 }}
-            width={42}
+            width={48}
+            tickFormatter={(v) => compact.format(Number(v))}
           />
           <Tooltip
             contentStyle={{
@@ -70,15 +73,21 @@ export function CategoryChart({
 }: {
   points: { category: string; views: number }[];
 }) {
+  // One row each needs room for its label, so only the strongest categories show.
+  const top = points.slice(0, 8);
+  const short = (label: string) =>
+    label.length > 22 ? label.slice(0, 21) + "…" : label;
   return (
-    <div className="chart small-chart">
+    <div className="chart category-chart" style={{ height: top.length * 40 }}>
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={points} layout="vertical">
+        <BarChart data={top} layout="vertical" margin={{ left: 8, right: 8 }}>
           <XAxis type="number" hide />
           <YAxis
             dataKey="category"
             type="category"
-            width={100}
+            width={160}
+            tickFormatter={short}
+            interval={0}
             tick={{ fill: "var(--muted)", fontSize: 13 }}
             axisLine={false}
             tickLine={false}
@@ -95,6 +104,7 @@ export function CategoryChart({
             fill="var(--chart)"
             radius={[0, 4, 4, 0]}
             barSize={14}
+            isAnimationActive={false}
           />
         </BarChart>
       </ResponsiveContainer>
