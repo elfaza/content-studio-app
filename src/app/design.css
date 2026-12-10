@@ -285,6 +285,12 @@ a.reel-cover:hover {
 }
 
 @media (max-width: 760px) {
+  .section-top {
+    flex-wrap: wrap;
+  }
+  .section-top h2 {
+    white-space: nowrap;
+  }
   .overview-controls .analytics-platform-tabs {
     flex-wrap: nowrap;
     width: 100%;
