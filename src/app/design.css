@@ -377,6 +377,41 @@ a.reel-cover:hover {
 .totals-grid {
   margin-top: 18px;
 }
+/* A panel has no padding of its own; plain-text panels (empty states) need it. */
+p.panel {
+  padding: 28px 24px;
+  line-height: 1.7;
+}
+[aria-label="Brand deals"] > .section-top {
+  margin-bottom: 16px;
+}
+[aria-label="Brand deals"] > section.panel {
+  margin-top: 16px;
+}
+[aria-label="Brand deals"] .tracker-row > p {
+  margin-top: 16px;
+}
+.sidebar nav a,
+.sidebar-bottom > a {
+  font-size: 14px;
+  gap: 10px;
+  padding-inline: 14px;
+  white-space: nowrap;
+}
+.sidebar nav a svg,
+.sidebar-bottom > a svg {
+  flex-shrink: 0;
+}
+.sidebar-bottom > a {
+  white-space: normal;
+  line-height: 1.3;
+}
+.kanban-column {
+  padding-inline: 14px;
+}
+.calendar-panel > .panel-heading {
+  padding-inline: 20px;
+}
 .category-chart {
   padding: 0 16px;
   margin-bottom: 20px;
