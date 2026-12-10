@@ -65,6 +65,8 @@ import {
 import { PublishedPlatforms, ObservationHistory } from "./published-platforms";
 import { MonthlyReport, PeriodCards } from "./insights";
 import { BrandDeals } from "./brand-deals";
+import { ReelStrip } from "./reel-strip";
+import { tone } from "@/lib/utils";
 import { categoryStats, isBreakout, median, perThousand } from "@/lib/insights";
 import { ideaCalendarPlans } from "@/lib/calendar";
 import { InstagramSettings } from "./instagram-settings";
@@ -954,16 +956,17 @@ export default function Studio() {
               <>
                 {path === "dashboard" && (
                   <>
-                    <div className="section-top">
-                      <h2>
-                        Your studio at a glance{" "}
-                        {dataset.mode === "live" && (
-                          <span className="tiny-pill">LIVE WORKSPACE</span>
-                        )}
-                      </h2>
+                    {/* The page title already says this; kept for screen readers. */}
+                    <h2 className="sr-only">Your studio at a glance</h2>
+                    <div className="overview-controls">
+                      {analyticsPlatformControl}
                       {rangeControl}
                     </div>
-                    {analyticsPlatformControl}
+                    <ReelStrip
+                      videos={dataset.videos}
+                      snapshots={dataset.snapshots}
+                      platform={analyticsPlatform}
+                    />
                     <PeriodCards
                       videos={dataset.videos}
                       snapshots={dataset.snapshots}
@@ -1419,7 +1422,11 @@ export default function Studio() {
                     </div>
                     <div className="idea-grid">
                       {ideas.map((i, index) => (
-                        <article className="idea-card" key={i.id}>
+                        <article
+                          className="idea-card"
+                          data-tone={tone(i.category)}
+                          key={i.id}
+                        >
                           <button
                             className="idea-card-main"
                             onClick={() => openIdea(i)}
@@ -1581,6 +1588,7 @@ export default function Studio() {
                               <article
                                 key={i.id}
                                 className="kanban-card"
+                                data-tone={tone(i.category)}
                                 draggable={canWrite}
                                 onDragStart={(e) =>
                                   e.dataTransfer.setData("text/plain", i.id)
@@ -1932,7 +1940,11 @@ export default function Studio() {
                     <div className="published-grid">
                       {filteredVideos.map((v, i) => {
                         return (
-                          <article className="panel published-card" key={v.id}>
+                          <article
+                            className="panel published-card"
+                            data-tone={tone(v.category)}
+                            key={v.id}
+                          >
                             <div className={"published-art visual-" + (i % 5)}>
                               <span>{v.category || "Your stories"}</span>
                               <div className="play-circle">
