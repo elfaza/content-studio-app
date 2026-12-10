@@ -664,6 +664,40 @@ it.each([
       ).toBeCloseTo((Number(expected) / 30) * 100);
   },
 );
+it("keeps the core sync when Meta rejects reach or skip rate", async () => {
+  await connected();
+  m.fetch.mockImplementation(async (url: URL) => {
+    const u = new URL(url);
+    if (u.pathname.endsWith("/media"))
+      return json({
+        data: [
+          {
+            id: "88",
+            permalink: "https://instagram.com/reel/AbCd/",
+            like_count: 3,
+            media_product_type: "REELS",
+          },
+        ],
+      });
+    const metric = u.searchParams.get("metric")!;
+    if (metric === "reach" || metric === "reels_skip_rate")
+      return json({ error: { code: 1, message: "unexpected" } }, 500);
+    return json({ data: [{ name: metric, values: [{ value: 5000 }] }] });
+  });
+  const result = await collectInstagram([
+    {
+      id: "v",
+      version: "v1",
+      title: "Story",
+      igUrl: "https://instagram.com/reel/AbCd/",
+    },
+  ]);
+  expect(result.observations[0].metrics).toMatchObject({
+    views: "5000",
+    avgWatch: "5",
+  });
+  expect(result.observations[0].metrics.uniqueViewers).toBeUndefined();
+});
 it("fetches metrics only for the selected Instagram post and still checks duplicate links", async () => {
   await connected();
   const videos = ["First", "Second"].map((code, i) => ({
@@ -688,6 +722,7 @@ it("fetches metrics only for the selected Instagram post and still checks duplic
   const result = await collectInstagram(videos, "v1");
   expect(result.observations.map((s) => s.videoId)).toEqual(["v1"]);
   expect(result.observations[0].metrics.reposts).toBe("50");
+  expect(result.observations[0].metrics.uniqueViewers).toBe("50");
   expect(result.unmatched).toEqual([]);
   await expect(
     collectInstagram([videos[0], { ...videos[0], id: "duplicate" }], "v0"),

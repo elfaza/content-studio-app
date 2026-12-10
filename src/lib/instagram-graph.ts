@@ -213,16 +213,31 @@ export async function collectInstagram(videos: RecordData[], videoId?: string) {
       ["shares", "shares"],
       ["saved", "saves"],
       ["reposts", "reposts"],
+      ["reach", "uniqueViewers"],
       ...(media.media_product_type === "REELS"
-        ? [["ig_reels_avg_watch_time", "avgWatch"]]
+        ? [
+            ["ig_reels_avg_watch_time", "avgWatch"],
+            ["reels_skip_rate", "skipRate"],
+          ]
         : []),
     ]) {
-      const result = await instagramGraph(
-        `${media.id}/insights`,
-        credential.accessToken,
-        { metric },
-        true,
-      );
+      let result: GraphResult;
+      try {
+        result = await instagramGraph(
+          `${media.id}/insights`,
+          credential.accessToken,
+          { metric },
+          true,
+        );
+      } catch (error) {
+        // Extra metrics must never block the core sync; expired access still does.
+        if (
+          (metric === "reach" || metric === "reels_skip_rate") &&
+          !(error as InstagramError).reconnect
+        )
+          continue;
+        throw error;
+      }
       const rows = z
         .array(
           z.object({

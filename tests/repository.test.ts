@@ -102,6 +102,13 @@ describe("Repository mutations and conflicts", () => {
       }),
     ).rejects.toThrow("changed since");
   });
+  it("saves and edits a brand deal in the demo workspace", async () => {
+    const deal = await save("deals", { brand: "Acme", fee: "100" });
+    await save("deals", { ...deal, status: "Paid" });
+    expect((await readDataset()).deals).toEqual([
+      expect.objectContaining({ id: deal.id, brand: "Acme", status: "Paid" }),
+    ]);
+  });
   it("fails closed in direct OAuth mode without credential configuration", async () => {
     vi.stubEnv("GOOGLE_AUTH_MODE", "oauth");
     vi.stubEnv("BLOB_READ_WRITE_TOKEN", "");

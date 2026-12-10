@@ -1,0 +1,173 @@
+import { describe, expect, it } from "vitest";
+import { validate, type RecordData } from "../src/lib/domain";
+import {
+  categoryStats,
+  currentRows,
+  dealStats,
+  isBreakout,
+  median,
+  monthlyReportCsv,
+  perThousand,
+  periodSummary,
+  previousRange,
+  sponsorComparison,
+} from "../src/lib/insights";
+
+const row = (data: Record<string, string>): RecordData => ({
+  id: "x",
+  version: "v",
+  ...data,
+});
+const videos = [
+  row({
+    id: "a",
+    title: "A",
+    category: "Run",
+    igDate: "2026-12-02",
+    igDuration: "20",
+  }),
+  row({ id: "b", title: "B", category: "Run", igDate: "2026-12-05" }),
+  row({ id: "c", title: "C", category: "Food", igDate: "2026-11-20" }),
+];
+const snap = (videoId: string, data: Record<string, string>) =>
+  row({
+    id: "s-" + videoId + data.date,
+    videoId,
+    platform: "Instagram",
+    date: "2026-12-09",
+    ...data,
+  });
+const snapshots = [
+  snap("a", {
+    views: "1000",
+    shares: "5",
+    saves: "5",
+    avgWatch: "10",
+    likes: "10",
+    comments: "0",
+  }),
+  snap("b", {
+    views: "3000",
+    shares: "30",
+    saves: "",
+    likes: "20",
+    comments: "1",
+  }),
+  snap("c", {
+    views: "100",
+    shares: "1",
+    saves: "0",
+    likes: "1",
+    comments: "0",
+  }),
+];
+const rows = currentRows(snapshots);
+
+describe("insights", () => {
+  it("takes the median and ignores unknown values", () => {
+    expect(median([5, null, 1, 3])).toBe(3);
+    expect(median([4, 2])).toBe(3);
+    expect(median([null])).toBeNull();
+  });
+  it("leaves a per-1000 rate unknown when a part is blank", () => {
+    expect(perThousand(snapshots[0], ["shares", "saves"])).toBe(10);
+    expect(perThousand(snapshots[1], ["shares", "saves"])).toBeNull();
+    expect(isBreakout(snapshots[1], 1000)).toBe(true);
+    expect(isBreakout(snapshots[0], 1000)).toBe(false);
+  });
+  it("compares videos posted in a period with the period before", () => {
+    expect(previousRange("2026-12-01", "2026-12-10")).toEqual({
+      start: "2026-11-21",
+      end: "2026-11-30",
+    });
+    const now = periodSummary(
+      videos,
+      rows,
+      "Instagram",
+      "2026-12-01",
+      "2026-12-10",
+    );
+    expect(now).toMatchObject({
+      posted: 2,
+      medianViews: 2000,
+      medianWatched: 50,
+      watchedSample: 1,
+      spreadPerThousand: 10,
+    });
+    expect(
+      periodSummary(videos, rows, "TikTok", "2026-12-01", "2026-12-10").posted,
+    ).toBe(0);
+  });
+  it("summarises categories by median", () => {
+    expect(categoryStats(rows, videos)[0]).toMatchObject({
+      category: "Run",
+      sample: 2,
+      medianViews: 2000,
+    });
+  });
+  it("works out cost and delivery for a deal without boosted views", () => {
+    const deal = row({
+      brand: "Brand",
+      videoId: "b",
+      fee: "250000",
+      boostedViews: "500",
+      dueDate: "2026-12-05",
+      status: "Agreed",
+    });
+    expect(dealStats(deal, rows, "2026-12-10")).toMatchObject({
+      views: 2500,
+      cpv: 100,
+      delivery: "Overdue",
+    });
+    expect(
+      dealStats({ ...deal, deliveredDate: "2026-12-05" }, rows, "2026-12-10")
+        .delivery,
+    ).toBe("On time");
+    expect(
+      dealStats({ ...deal, videoId: "" }, rows, "2026-12-10").cpv,
+    ).toBeNull();
+    expect(sponsorComparison(rows, [deal])[0].paid.medianViews).toBe(3000);
+    expect(sponsorComparison(rows, [])).toEqual([]);
+  });
+  it("builds a monthly report with safe cells", () => {
+    const csv = monthlyReportCsv(
+      "2026-12",
+      videos,
+      snapshots,
+      [
+        row({
+          brand: "=X()",
+          dueDate: "2026-12-20",
+          status: "Agreed",
+          fee: "1",
+        }),
+      ],
+      "2026-12-10",
+    );
+    expect(csv).toContain("Instagram,2026-12,2,2000,50,10");
+    expect(csv).toContain("Instagram,2026-11,1,100,,10");
+    expect(csv).toContain("'=X()");
+  });
+  it("validates a deal and keeps skip rate on a snapshot", () => {
+    expect(() => validate("deals", { brand: "" })).toThrow();
+    expect(validate("deals", { brand: "B", fee: "10" }).status).toBe(
+      "Negotiating",
+    );
+    expect(
+      validate("snapshots", {
+        videoId: "a",
+        date: "2026-12-09",
+        platform: "Instagram",
+        skipRate: "42.5",
+      }).skipRate,
+    ).toBe("42.5");
+    expect(() =>
+      validate("snapshots", {
+        videoId: "a",
+        date: "2026-12-09",
+        platform: "Instagram",
+        skipRate: "101",
+      }),
+    ).toThrow();
+  });
+});

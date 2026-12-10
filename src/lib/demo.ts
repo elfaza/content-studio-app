@@ -199,6 +199,7 @@ export function demoData(): Dataset {
         status: "Scheduled",
       }),
     ],
+    deals: [],
     settings: [
       row("profile", {
         creator: "Your creative space",

@@ -456,6 +456,38 @@ describe("Official Google adapter preservation", () => {
     expect((await saveInstagramObservations([input])).unchanged).toBe(1);
     expect(contentRequests()).toEqual([]);
   });
+  it("creates only the CS_Deals tab for a brand deal and leaves original tabs alone", async () => {
+    await save("deals", { brand: "Acme", videoId: "VID-001", fee: "500000" });
+    const requests = contentRequests();
+    expect(JSON.stringify(requests)).toContain('"title":"CS_Deals"');
+    expect(JSON.stringify(requests)).toContain("Acme");
+    expect(
+      requests.filter(
+        (r: {
+          updateCells?: { range?: { sheetId: number } };
+          appendCells?: { sheetId: number };
+        }) =>
+          [1, 2, 3].includes(
+            r.updateCells?.range?.sheetId ?? r.appendCells?.sheetId ?? -1,
+          ),
+      ),
+    ).toEqual([]);
+    await expect(
+      save("deals", { brand: "Acme", videoId: "missing" }),
+    ).rejects.toThrow("existing published video");
+  });
+  it("keeps Instagram skip rate in metadata and reach in Unique Viewers", async () => {
+    const input = await instagramInput();
+    await saveInstagramObservations([
+      {
+        ...input,
+        metrics: { ...input.metrics, uniqueViewers: "321", skipRate: "44.5" },
+      },
+    ]);
+    const encoded = JSON.stringify(contentRequests());
+    expect(encoded).toContain("321");
+    expect(encoded).toContain('\\"skipRate\\":\\"44.5\\"');
+  });
   it("does not save provider metrics if a linked video changed during sync", async () => {
     const input = await instagramInput();
     input.videoVersion = "stale";

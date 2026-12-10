@@ -33,6 +33,7 @@ const browserDataset = z.object({
   snapshots: z.array(demoRecord).max(2000),
   schedule: z.array(demoRecord).max(1000),
   settings: z.array(demoRecord).max(10),
+  deals: z.array(demoRecord).max(1000).default([]),
   mode: z.literal("demo"),
   persistence: z.literal("browser"),
   syncedAt: z.string(),
@@ -50,6 +51,7 @@ const names = {
   snapshots: "Performance Tracker",
   schedule: "CS_Schedule",
   settings: "CS_Settings",
+  deals: "CS_Deals",
 };
 const extraHeaders = {
   schedule: [
@@ -63,6 +65,18 @@ const extraHeaders = {
     "notes",
   ],
   settings: ["id", "creator", "platform", "categories", "theme", "timezone"],
+  deals: [
+    "id",
+    "brand",
+    "videoId",
+    "fee",
+    "deliverables",
+    "dueDate",
+    "deliveredDate",
+    "boostedViews",
+    "status",
+    "notes",
+  ],
 };
 const metadataHeaders = ["id", "entity", "fingerprint", "anchor", "extras"];
 const rowHash = (row: unknown[]) => {
@@ -231,6 +245,7 @@ async function inspect(): Promise<Inspection> {
     snapshots: [],
     schedule: [],
     settings: [],
+    deals: [],
     mode: "live",
     syncedAt: new Date().toISOString(),
     writable: process.env.GOOGLE_SHEETS_WRITES_ENABLED === "true",
@@ -263,6 +278,8 @@ async function inspect(): Promise<Inspection> {
         "youtubeDate",
         "postedDate",
         "plannedDate",
+        "dueDate",
+        "deliveredDate",
       ]) {
         if (mapped[k] && /^\d+(\.\d+)?$/.test(mapped[k]))
           mapped[k] = new Date(
@@ -367,7 +384,12 @@ async function readDemo(): Promise<Dataset> {
     const d = JSON.parse(
       await readFile(/* turbopackIgnore: true */ demoPath(), "utf8"),
     ) as Dataset;
-    return { ...d, mode: "demo", syncedAt: new Date().toISOString() };
+    return {
+      ...d,
+      deals: d.deals ?? [],
+      mode: "demo",
+      syncedAt: new Date().toISOString(),
+    };
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
     return demoData();
@@ -456,6 +478,8 @@ async function savePlatformObservations(
                 "reposts",
                 "saves",
                 "avgWatch",
+                "uniqueViewers",
+                "skipRate",
               ]
             : ["views", "likes", "comments", "shares"]
           )
@@ -684,6 +708,12 @@ export async function save(
       );
     if (
       entity === "snapshots" &&
+      !dataset.videos.some((v) => v.id === data.videoId)
+    )
+      throw new AppError("Choose an existing published video.");
+    if (
+      entity === "deals" &&
+      data.videoId &&
       !dataset.videos.some((v) => v.id === data.videoId)
     )
       throw new AppError("Choose an existing published video.");

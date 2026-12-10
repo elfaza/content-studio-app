@@ -37,6 +37,7 @@ import {
   Archive,
   Sun,
   Moon,
+  Handshake,
 } from "lucide-react";
 import {
   Dataset,
@@ -64,6 +65,9 @@ import {
   weekdayViews,
 } from "@/lib/performance";
 import { PublishedPlatforms, ObservationHistory } from "./published-platforms";
+import { MonthlyReport, PeriodCards } from "./insights";
+import { BrandDeals } from "./brand-deals";
+import { categoryStats, isBreakout, median, perThousand } from "@/lib/insights";
 import { ideaCalendarPlans } from "@/lib/calendar";
 import { InstagramSettings } from "./instagram-settings";
 import { TikTokSettings } from "./tiktok-settings";
@@ -80,6 +84,7 @@ const pages = [
   { slug: "published", name: "Published content", icon: Clapperboard },
   { slug: "analytics", name: "Analytics", icon: BarChart3 },
   { slug: "performance", name: "Performance tracker", icon: TrendingUp },
+  { slug: "deals", name: "Brand deals", icon: Handshake },
   { slug: "settings", name: "Settings", icon: Settings },
 ];
 const mobileSlugs = ["dashboard", "pipeline", "ideas", "published"];
@@ -289,9 +294,10 @@ export default function Studio() {
     if (current?.persistence === "browser") {
       const next = {
         ...current,
-        [entity]: current[entity].some((r) => r.id === body.id)
+        // Demo data cached before deals existed has no list yet.
+        [entity]: (current[entity] ?? []).some((r) => r.id === body.id)
           ? current[entity].map((r) => (r.id === body.id ? body : r))
-          : [...current[entity], body],
+          : [...(current[entity] ?? []), body],
         ...(entity === "ideas" && stage(body.status) === "Cancelled"
           ? {
               schedule: cancelIdeaSchedules(
@@ -429,6 +435,7 @@ export default function Studio() {
   const overdue = (dataset?.schedule ?? []).filter(
     (s) => s.status === "Scheduled" && s.date < today(),
   );
+  const typicalViews = median(observed.map((s) => number(s.views)));
   const [topSort, setTopSort] = useState("views");
   const top = [...observed].sort((a, b) =>
     topSort === "engagement"
@@ -831,6 +838,7 @@ export default function Studio() {
                     published: "Published content",
                     analytics: "Performance overview",
                     performance: "Performance tracker",
+                    deals: "Brand deals",
                     settings: "Workspace settings",
                   } as Record<string, string>
                 )[path] || "A little more intentional."}
@@ -854,6 +862,8 @@ export default function Studio() {
                         "Understand what resonates. Let real observations guide your next story.",
                       performance:
                         "Review observations by date and correct the details in one place.",
+                      deals:
+                        "Track fees, deliverables and what each sponsored video returned.",
                       settings: "Your workspace, connected and considered.",
                     } as Record<string, string>
                   )[path]
@@ -1013,8 +1023,8 @@ export default function Studio() {
                           <div>
                             <h2>{analyticsPlatform} in numbers</h2>
                             <p className="muted small">
-                              Total of each video&apos;s last recorded views, as of
-                              each date
+                              Total of each video&apos;s last recorded views, as
+                              of each date
                             </p>
                           </div>
                           <span className="legend">
@@ -1115,6 +1125,11 @@ export default function Studio() {
                                   <span className="story-rank">0{i + 1}</span>
                                   <span>
                                     <strong>{s.title}</strong>
+                                    {isBreakout(s, typicalViews) && (
+                                      <span className="tiny-pill">
+                                        BREAKOUT
+                                      </span>
+                                    )}
                                     <small>
                                       <PlatformIcon platform={s.platform} />
                                       {s.platform} · observed{" "}
@@ -1835,6 +1850,15 @@ export default function Studio() {
                     }
                   />
                 )}
+                {path === "deals" && (
+                  <BrandDeals
+                    deals={dataset.deals ?? []}
+                    videos={dataset.videos}
+                    snapshots={dataset.snapshots}
+                    writable={canWrite}
+                    onSave={(record) => save("deals", record, dataset, false)}
+                  />
+                )}
                 {path === "analytics" && (
                   <>
                     <div className="section-top">
@@ -1842,6 +1866,21 @@ export default function Studio() {
                       {rangeControl}
                     </div>
                     {analyticsPlatformControl}
+                    <PeriodCards
+                      videos={dataset.videos}
+                      snapshots={dataset.snapshots}
+                      platform={analyticsPlatform}
+                      start={start}
+                      end={end}
+                    />
+                    <MonthlyReport
+                      videos={dataset.videos}
+                      snapshots={dataset.snapshots}
+                      deals={dataset.deals ?? []}
+                    />
+                    <h2 className="totals-heading">
+                      Totals for every video recorded in this range
+                    </h2>
                     <div className="stats-grid">
                       <Stat
                         label={analyticsPlatform + " recorded views"}
@@ -1948,6 +1987,10 @@ export default function Studio() {
                                 "Saves",
                                 "Shares",
                                 "Follows",
+                                "Shares /1k",
+                                "Saves /1k",
+                                "Follows /1k",
+                                "Skip rate",
                                 "View change",
                                 "Post",
                               ].map((h) => (
@@ -2018,6 +2061,14 @@ export default function Studio() {
                                   <td>{fmt(number(s.saves))}</td>
                                   <td>{fmt(number(s.shares))}</td>
                                   <td>{fmt(number(s.follows))}</td>
+                                  <td>{fmt(perThousand(s, ["shares"]), 1)}</td>
+                                  <td>{fmt(perThousand(s, ["saves"]), 1)}</td>
+                                  <td>{fmt(perThousand(s, ["follows"]), 1)}</td>
+                                  <td>
+                                    {number(s.skipRate) === null
+                                      ? "—"
+                                      : fmt(number(s.skipRate), 1) + "%"}
+                                  </td>
                                   <td>
                                     {delta === null
                                       ? "—"
@@ -2058,67 +2109,35 @@ export default function Studio() {
                               <tr>
                                 <th>Category</th>
                                 <th>Sample</th>
-                                <th>Mean views</th>
-                                <th>Median</th>
+                                <th>Median views</th>
+                                <th>Median shares /1k</th>
                                 <th>Eng. rate</th>
                               </tr>
                             </thead>
                             <tbody>
-                              {categories.map((c) => {
-                                const rows = observed.filter(
-                                    (s) =>
-                                      dataset.videos.find(
-                                        (v) => v.id === s.videoId,
-                                      )?.category === c,
-                                  ),
-                                  views = rows
-                                    .map((s) => number(s.views))
-                                    .filter((n): n is number => n !== null)
-                                    .sort((a, b) => a - b),
-                                  rates = rows
-                                    .map(engagement)
-                                    .filter((n): n is number => n !== null);
-                                return (
-                                  <tr key={c}>
-                                    <td>{c}</td>
+                              {categoryStats(observed, dataset.videos).map(
+                                (c) => (
+                                  <tr key={c.category}>
+                                    <td>{c.category}</td>
                                     <td>
-                                      {views.length}
-                                      {views.length < 5
-                                        ? " · small sample"
-                                        : ""}
+                                      {c.sample}
+                                      {c.sample < 5 ? " · small sample" : ""}
                                     </td>
+                                    <td>{fmt(c.medianViews)}</td>
+                                    <td>{fmt(c.medianShares, 1)}</td>
                                     <td>
-                                      {views.length
-                                        ? fmt(sum(views)! / views.length)
-                                        : "—"}
-                                    </td>
-                                    <td>
-                                      {views.length
-                                        ? fmt(
-                                            views.length % 2
-                                              ? views[
-                                                  Math.floor(views.length / 2)
-                                                ]
-                                              : (views[views.length / 2 - 1] +
-                                                  views[views.length / 2]) /
-                                                  2,
-                                          )
-                                        : "—"}
-                                    </td>
-                                    <td>
-                                      {rates.length
-                                        ? fmt(sum(rates)! / rates.length, 2) +
-                                          "%"
-                                        : "—"}
+                                      {c.engagement === null
+                                        ? "—"
+                                        : fmt(c.engagement, 2) + "%"}
                                     </td>
                                   </tr>
-                                );
-                              })}
+                                ),
+                              )}
                             </tbody>
                           </table>
                         </div>
                       </section>
-                      <section className="panel">
+                      <section className="panel weekday-panel">
                         <div className="panel-heading">
                           <h2>Views by weekday posted</h2>
                         </div>

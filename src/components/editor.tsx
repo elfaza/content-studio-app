@@ -522,6 +522,7 @@ export default function Editor({
                   uniqueViewers: "Unique viewers",
                   avgWatch: "Average watch (seconds)",
                   watchedFull: "Watched full (%)",
+                  skipRate: "Skip rate (%) · Reels",
                   follows: "New follows",
                   profileVisits: "Profile visits",
                   linkTaps: "Bio link taps",

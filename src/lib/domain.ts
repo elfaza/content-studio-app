@@ -95,13 +95,20 @@ export type Dataset = {
   snapshots: RecordData[];
   schedule: RecordData[];
   settings: RecordData[];
+  deals: RecordData[];
   mode: "demo" | "live";
   persistence?: "browser";
   syncedAt: string;
   writable: boolean;
   warnings: string[];
 };
-export type Entity = "ideas" | "videos" | "snapshots" | "schedule" | "settings";
+export type Entity =
+  | "ideas"
+  | "videos"
+  | "snapshots"
+  | "schedule"
+  | "settings"
+  | "deals";
 const text = z.string().max(20000).default("");
 const date = z
   .string()
@@ -205,6 +212,8 @@ export const metricKeys = [
   "linkTaps",
   "interactions",
   "nonFollower",
+  // Instagram Reels only. Not a tracker column; kept in CS_Metadata.
+  "skipRate",
 ] as const;
 export const snapshotSchema = z
   .object({
@@ -219,7 +228,7 @@ export const snapshotSchema = z
     notes: text,
   })
   .superRefine((v, c) => {
-    for (const k of ["watchedFull", "nonFollower"])
+    for (const k of ["watchedFull", "nonFollower", "skipRate"])
       if (Number((v as Record<string, unknown>)[k]) > 100)
         c.addIssue({
           code: "custom",
@@ -245,6 +254,25 @@ export const settingsSchema = z.object({
   theme: z.enum(["dark", "light"]).default("dark"),
   timezone: z.literal("Asia/Jakarta").default("Asia/Jakarta"),
 });
+export const dealStatuses = [
+  "Negotiating",
+  "Agreed",
+  "Delivered",
+  "Paid",
+  "Cancelled",
+] as const;
+export const dealSchema = z.object({
+  ...identity,
+  brand: z.string().trim().min(1).max(250),
+  videoId: text,
+  fee: numeric,
+  deliverables: text,
+  dueDate: optionalDate,
+  deliveredDate: optionalDate,
+  boostedViews: numeric,
+  status: z.enum(dealStatuses).default("Negotiating"),
+  notes: text,
+});
 export function validate(
   entity: Entity,
   data: unknown,
@@ -255,6 +283,7 @@ export function validate(
     snapshots: snapshotSchema,
     schedule: scheduleSchema,
     settings: settingsSchema,
+    deals: dealSchema,
   }[entity].parse(data) as Record<string, string>;
 }
 export function stage(status: string) {

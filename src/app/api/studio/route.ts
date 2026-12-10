@@ -53,7 +53,14 @@ export async function POST(req: NextRequest) {
   try {
     const { entity, data, demoState } = await req.json();
     if (
-      !["ideas", "videos", "snapshots", "schedule", "settings"].includes(entity)
+      ![
+        "ideas",
+        "videos",
+        "snapshots",
+        "schedule",
+        "settings",
+        "deals",
+      ].includes(entity)
     )
       throw new AppError("Unknown record type");
     return NextResponse.json(await save(entity as Entity, data, demoState), {

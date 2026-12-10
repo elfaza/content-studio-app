@@ -218,7 +218,7 @@ const csvColumns = [
   "watchedFull",
 ] as const;
 // Blank stays blank (unknown, not 0). Text starting with = + - @ is prefixed so spreadsheets do not run it as a formula.
-const csvCell = (value: string, text: boolean) => {
+export const csvCell = (value: string, text: boolean) => {
   const v = text && /^[=+\-@\t\r]/.test(value) ? "'" + value : value;
   return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
 };
