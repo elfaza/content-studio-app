@@ -157,9 +157,10 @@ const videoSchema = z.object({
 export async function collectTikTok(videos: RecordData[], videoId?: string) {
   const credential = await activeTikTokCredential();
   const tracked = videos.filter((v) => !!v.tiktokUrl);
-  if (tracked.length > 100)
+  // Metrics go out 20 per request, so 300 stays well inside the 300s route limit.
+  if (tracked.length > 300)
     throw new TikTokError(
-      "Sync currently supports up to 100 linked TikTok videos.",
+      "Sync currently supports up to 300 linked TikTok videos.",
       409,
     );
   const requested = new Map<string, RecordData>(),
