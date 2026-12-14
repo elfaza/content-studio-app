@@ -7,6 +7,8 @@ import {
   isBreakout,
   median,
   monthlyReportCsv,
+  organicTop,
+  rankExclusion,
   perThousand,
   periodSummary,
   previousRange,
@@ -62,6 +64,34 @@ const snapshots = [
   }),
 ];
 const rows = currentRows(snapshots);
+
+describe("organic ranking", () => {
+  const tagged = [
+    row({ id: "a", title: "A" }),
+    row({ id: "b", title: "B", notes: "[Instagram BOOSTED — user] x" }),
+    row({ id: "c", title: "C", notes: "[TIDAK RELEVAN (TikTok) — user]" }),
+    row({ id: "d", title: "D", notes: "[TIDAK RELEVAN — user]" }),
+    row({ id: "e", title: "E", notes: "IG Reel; AD-INCLUSIVE totals" }),
+  ];
+  it("reads the markers per platform", () => {
+    expect(rankExclusion(tagged[1], "Instagram")).toBe("boosted");
+    expect(rankExclusion(tagged[1], "TikTok")).toBeNull();
+    expect(rankExclusion(tagged[2], "TikTok")).toBe("irrelevant");
+    expect(rankExclusion(tagged[2], "Instagram")).toBeNull();
+    expect(rankExclusion(tagged[3], "Instagram")).toBe("irrelevant");
+    expect(rankExclusion(tagged[4], "Instagram")).toBe("ad");
+    expect(rankExclusion(tagged[4], "TikTok")).toBeNull();
+  });
+  it("ranks the rest by views and lists what was left out", () => {
+    const rows = ["a", "b", "c", "d", "e"].map((id, i) =>
+      snap(id, { views: String((i + 1) * 100) }),
+    );
+    const { top, excluded } = organicTop(tagged, rows, "Instagram", 10);
+    expect(top.map((t) => t.video.id)).toEqual(["c", "a"]);
+    expect(excluded.map((e) => e.video.id)).toEqual(["e", "d", "b"]);
+    expect(organicTop(tagged, rows, "Instagram", 0).top).toEqual([]);
+  });
+});
 
 describe("insights", () => {
   it("takes the median and ignores unknown values", () => {

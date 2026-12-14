@@ -77,7 +77,9 @@ test("capture, edit, schedule, publish, and record performance", async ({
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("dialog")).not.toBeVisible();
   await page.goto("/analytics");
-  await expect(page.getByRole("cell").filter({ hasText: title })).toBeVisible();
+  await expect(
+    page.locator(".analytics-table").getByRole("cell").filter({ hasText: title }),
+  ).toBeVisible();
 });
 test("mobile navigation and idea capture remain usable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

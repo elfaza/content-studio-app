@@ -63,7 +63,7 @@ import {
   weekdayViews,
 } from "@/lib/performance";
 import { PublishedPlatforms, ObservationHistory } from "./published-platforms";
-import { MonthlyReport, PeriodCards } from "./insights";
+import { MonthlyReport, PeriodCards, TopOrganic } from "./insights";
 import { BrandDeals } from "./brand-deals";
 import { ReelStrip } from "./reel-strip";
 import { tone } from "@/lib/utils";
@@ -1076,6 +1076,11 @@ export default function Studio() {
                         )}
                       </section>
                     </div>
+                    <TopOrganic
+                      videos={dataset.videos}
+                      snapshots={dataset.snapshots}
+                      platform={analyticsPlatform}
+                    />
                     <h2 className="totals-heading">
                       {analyticsPlatform} analytics
                     </h2>

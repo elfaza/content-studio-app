@@ -429,3 +429,18 @@ p.panel {
     justify-content: center;
   }
 }
+.top-organic {
+  margin-top: 36px;
+}
+.top-organic > .muted,
+.top-organic details {
+  margin-top: 12px;
+  line-height: 1.6;
+}
+.top-organic details ul {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+.top-organic td:nth-child(2) {
+  min-width: 220px;
+}

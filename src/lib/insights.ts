@@ -52,6 +52,59 @@ export function previousRange(start: string, end: string) {
 export const currentRows = (snapshots: RecordData[]) =>
   latest(snapshots).map((s) => carried(s, snapshots));
 
+export type RankExclusion = "boosted" | "ad" | "irrelevant";
+// Why a video is left out of an organic ranking on one platform, read from the
+// markers written in its Notes: "[TikTok BOOSTED …]", "[Instagram BOOSTED …]",
+// "[TIDAK RELEVAN …]" (add "(TikTok)" to limit it) and legacy "AD-INCLUSIVE".
+export function rankExclusion(
+  video: RecordData,
+  platform: string,
+): RankExclusion | null {
+  const notes = video.notes ?? "";
+  const named = (name: string) =>
+    (name.toLowerCase() === "ig" ? "Instagram" : name).toLowerCase() ===
+    platform.toLowerCase();
+  for (const m of notes.matchAll(/\[\s*(instagram|ig|tiktok)\s+boost/gi))
+    if (named(m[1])) return "boosted";
+  if (/\[\s*boosted/i.test(notes)) return "boosted";
+  for (const m of notes.matchAll(
+    /\[\s*tidak relevan(?:\s*\((instagram|ig|tiktok)\))?/gi,
+  ))
+    if (!m[1] || named(m[1])) return "irrelevant";
+  if (platform === "Instagram" && /ad-inclusive/i.test(notes)) return "ad";
+  return null;
+}
+
+// The strongest videos on one platform without boosted, ad or off-topic ones.
+export function organicTop(
+  videos: RecordData[],
+  rows: RecordData[],
+  platform: string,
+  limit = 10,
+) {
+  const byId = new Map(videos.map((v) => [v.id, v]));
+  const top: { video: RecordData; row: RecordData }[] = [];
+  const excluded: {
+    video: RecordData;
+    row: RecordData;
+    reason: RankExclusion;
+  }[] = [];
+  for (const row of rows) {
+    const video = byId.get(row.videoId);
+    if (!video || row.platform !== platform || number(row.views) === null)
+      continue;
+    const reason = rankExclusion(video, platform);
+    if (reason) excluded.push({ video, row, reason });
+    else top.push({ video, row });
+  }
+  const byViews = (a: { row: RecordData }, b: { row: RecordData }) =>
+    number(b.row.views)! - number(a.row.views)!;
+  return {
+    top: top.sort(byViews).slice(0, limit),
+    excluded: excluded.sort(byViews),
+  };
+}
+
 export function periodSummary(
   videos: RecordData[],
   rows: RecordData[],
