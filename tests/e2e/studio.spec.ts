@@ -81,6 +81,19 @@ test("capture, edit, schedule, publish, and record performance", async ({
     page.locator(".analytics-table").getByRole("cell").filter({ hasText: title }),
   ).toBeVisible();
 });
+test("a top organic video opens its latest performance for editing", async ({
+  page,
+}) => {
+  await page.goto("/dashboard");
+  await page
+    .getByLabel("Workspace password")
+    .fill(process.env.E2E_PASSWORD || "content-studio-local-2026");
+  await page.getByRole("button", { name: "Enter your studio" }).click();
+  await page.locator(".top-organic .row-link").first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Performance ·");
+  await expect(dialog.getByLabel("Views", { exact: true })).toBeVisible();
+});
 test("mobile navigation and idea capture remain usable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dashboard");

@@ -114,10 +114,12 @@ export function TopOrganic({
   videos,
   snapshots,
   platform,
+  onOpen,
 }: {
   videos: RecordData[];
   snapshots: RecordData[];
   platform: string;
+  onOpen?: (video: RecordData) => void;
 }) {
   const { top, excluded } = organicTop(
     videos,
@@ -187,7 +189,20 @@ export function TopOrganic({
               {top.map(({ video, row }, i) => (
                 <tr key={video.id}>
                   <td>{i + 1}</td>
-                  <td>{video.title}</td>
+                  <td>
+                    {onOpen ? (
+                      <button
+                        type="button"
+                        className="row-link"
+                        title="Open and edit the latest performance"
+                        onClick={() => onOpen(video)}
+                      >
+                        {video.title}
+                      </button>
+                    ) : (
+                      video.title
+                    )}
+                  </td>
                   <td>{publishedDate(video, platform) || "—"}</td>
                   {columns.map(([key]) => (
                     <td key={key}>{format(number(row[key]))}</td>

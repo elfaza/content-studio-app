@@ -1080,6 +1080,26 @@ export default function Studio() {
                       videos={dataset.videos}
                       snapshots={dataset.snapshots}
                       platform={analyticsPlatform}
+                      onOpen={
+                        canWrite
+                          ? (video) => {
+                              // Edit the newest real observation, not the filled-in view.
+                              const existing = latest(
+                                dataset.snapshots.filter(
+                                  (s) =>
+                                    s.videoId === video.id &&
+                                    s.platform === analyticsPlatform,
+                                ),
+                              )[0];
+                              if (existing)
+                                setEditing({
+                                  entity: "snapshots",
+                                  record: existing,
+                                  title: `Performance · ${dateLabel(existing.date)}`,
+                                });
+                            }
+                          : undefined
+                      }
                     />
                     <h2 className="totals-heading">
                       {analyticsPlatform} analytics

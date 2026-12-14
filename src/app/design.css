@@ -444,3 +444,18 @@ p.panel {
 .top-organic td:nth-child(2) {
   min-width: 220px;
 }
+.row-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.row-link:hover,
+.row-link:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
+}
