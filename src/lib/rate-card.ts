@@ -73,7 +73,7 @@ export function pitchText(input: {
   const lines: (string | null | false)[] = [
     "Halo [Nama Brand],",
     "",
-    `Saya ${name}, software engineer yang berbagi keseharian kerja kantoran, running, dan cycling di Instagram dan TikTok. Konten saya ditujukan untuk pekerja kantoran Indonesia usia 20–35.`,
+    `Saya ${name}, software engineer yang berbagi keseharian kerja kantoran di Instagram dan TikTok. Konten saya ditujukan untuk pekerja kantoran Indonesia usia 20–35.`,
     "",
     `Angka terbaru (video organik tanpa boost, ${input.days} hari terakhir):`,
     stat("Instagram", ig, input.igFollowers),
