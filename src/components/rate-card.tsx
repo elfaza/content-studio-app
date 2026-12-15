@@ -2,7 +2,13 @@
 import { useState } from "react";
 import { today, type RecordData } from "@/lib/domain";
 import { currentRows } from "@/lib/insights";
-import { addOns, cpmBands, floors, rateRange } from "@/lib/rate-card";
+import {
+  addOns,
+  cpmBands,
+  floors,
+  pitchText,
+  rateRange,
+} from "@/lib/rate-card";
 
 const plain = (n: number) => new Intl.NumberFormat("id-ID").format(n);
 const rupiah = (n: number) => "Rp " + plain(n);
@@ -25,7 +31,8 @@ export function RateCard({
   followers: Record<string, string | undefined>;
 }) {
   const [days, setDays] = useState(60);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState("");
+  const [edited, setEdited] = useState<string | null>(null);
   const rows = currentRows(snapshots);
   const range = (platform: string) =>
     rateRange(videos, rows, platform, days, today());
@@ -40,13 +47,23 @@ export function RateCard({
       `Instagram + TikTok bundle: ${span(bundle.low, bundle.high)}`,
     ...addOns.map(([name, extra]) => `${name}: ${extra}`),
   ].filter(Boolean);
-  const copy = async () => {
+  const pitch =
+    edited ??
+    pitchText({
+      creator: followers.creator ?? "",
+      days,
+      ig,
+      tt,
+      igFollowers: followers.igFollowers,
+      ttFollowers: followers.tiktokFollowers,
+    });
+  const copy = async (key: string, text: string) => {
     try {
-      await navigator.clipboard.writeText(lines.join("\n"));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      await navigator.clipboard.writeText(text);
+      setCopied(key);
+      setTimeout(() => setCopied(""), 2000);
     } catch {
-      setCopied(false);
+      setCopied("");
     }
   };
   const cards = [
@@ -69,10 +86,10 @@ export function RateCard({
         <button
           type="button"
           className="button outline"
-          onClick={copy}
+          onClick={() => copy("rates", lines.join("\n"))}
           disabled={!ig && !tt}
         >
-          {copied ? "Copied" : "Copy rate card"}
+          {copied === "rates" ? "Copied" : "Copy rate card"}
         </button>
       </div>
       <div className="rate-grid">
@@ -134,6 +151,41 @@ export function RateCard({
         are planning numbers from public benchmarks, not paid deals, so use them
         as a starting point to negotiate from.
       </p>
+      <section className="pitch" aria-label="Brand pitch">
+        <div className="section-top">
+          <h2>Brand pitch</h2>
+          <div className="button-group">
+            {edited !== null && (
+              <button
+                type="button"
+                className="button outline"
+                onClick={() => setEdited(null)}
+              >
+                Reset
+              </button>
+            )}
+            <button
+              type="button"
+              className="button primary"
+              onClick={() => copy("pitch", pitch)}
+            >
+              {copied === "pitch" ? "Copied" : "Copy pitch"}
+            </button>
+          </div>
+        </div>
+        <label className="field">
+          <span>Edit before you copy. Replace [Nama Brand] with the brand.</span>
+          <textarea
+            value={pitch}
+            rows={20}
+            onChange={(e) => setEdited(e.target.value)}
+          />
+        </label>
+        <p className="muted small">
+          Numbers come from your recent organic videos and the followers saved
+          in Settings. The audience line is your target audience, not measured.
+        </p>
+      </section>
     </section>
   );
 }

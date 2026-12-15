@@ -43,3 +43,56 @@ export function rateRange(
     high: Math.max(low, roundTo5k((typical / 1000) * hi)),
   };
 }
+
+type Range = NonNullable<ReturnType<typeof rateRange>>;
+const idr = (n: number) => new Intl.NumberFormat("id-ID").format(n);
+const span = (r: { low: number; high: number }) =>
+  `Rp ${idr(r.low)}–${idr(r.high)}`;
+
+// A ready-to-send pitch in Indonesian. Only measured numbers go in; the audience
+// line is the brand guideline's target, not measured analytics.
+export function pitchText(input: {
+  creator: string;
+  days: number;
+  ig: Range | null;
+  tt: Range | null;
+  igFollowers?: string;
+  ttFollowers?: string;
+}) {
+  const { ig, tt } = input;
+  const name = input.creator || "[Nama]";
+  const stat = (label: string, r: Range | null, followers?: string) => {
+    if (!r) return null;
+    const f = Number(followers);
+    const ratio = f > 0 ? r.typical / f : 0;
+    return (
+      `- ${label}: ${f > 0 ? `${idr(f)} followers, ` : ""}median ${idr(r.typical)} views per video` +
+      (ratio >= 1 ? ` (${Math.round(ratio * 10) / 10}x jumlah followers)` : "")
+    );
+  };
+  const lines: (string | null | false)[] = [
+    "Halo [Nama Brand],",
+    "",
+    `Saya ${name}, software engineer yang berbagi keseharian kerja kantoran, running, dan cycling di Instagram dan TikTok. Konten saya ditujukan untuk pekerja kantoran Indonesia usia 20–35.`,
+    "",
+    `Angka terbaru (video organik tanpa boost, ${input.days} hari terakhir):`,
+    stat("Instagram", ig, input.igFollowers),
+    stat("TikTok", tt, input.ttFollowers),
+    "",
+    "Tarif per video:",
+    ig && `- Instagram Reel: ${span(ig)}`,
+    tt && `- TikTok: ${span(tt)}`,
+    ig &&
+      tt &&
+      `- Paket Instagram + TikTok: ${span({ low: ig.low + tt.low, high: ig.high + tt.low })}`,
+    ...addOns.map(([label, extra]) => `- ${label}: ${extra}`),
+    "",
+    "Formatnya dokumenter keseharian yang natural, bukan iklan kaku, jadi produk tampil dalam situasi nyata.",
+    "",
+    "Kalau cocok, kirim brief dan target campaign-nya. Saya balas dengan konsep dan jadwal.",
+    "",
+    "Terima kasih,",
+    name,
+  ];
+  return lines.filter((l): l is string => typeof l === "string").join("\n");
+}

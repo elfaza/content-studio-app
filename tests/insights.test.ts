@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validate, type RecordData } from "../src/lib/domain";
-import { rateRange } from "../src/lib/rate-card";
+import { pitchText, rateRange } from "../src/lib/rate-card";
 import {
   categoryStats,
   currentRows,
@@ -108,6 +108,14 @@ describe("rate card", () => {
     expect(small.low).toBe(150000);
     expect(rateRange(vids, rows, "TikTok", 60, "2026-12-10")).toBeNull();
     expect(rateRange(vids, rows, "Instagram", 1, "2026-12-30")).toBeNull();
+  });
+  it("writes a pitch with only measured numbers", () => {
+    const ig = rateRange(vids, rows, "Instagram", 60, "2026-12-10")!;
+    const text = pitchText({ creator: "Faza", days: 60, ig, tt: null, igFollowers: "320" });
+    expect(text).toContain("320 followers, median 2.500 views per video (7.8x jumlah followers)");
+    expect(text).toContain("Instagram Reel: Rp 225.000–375.000");
+    expect(text).not.toContain("TikTok:");
+    expect(text).not.toContain("Paket");
   });
 });
 

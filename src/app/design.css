@@ -477,3 +477,13 @@ p.panel {
   margin-top: 16px;
   line-height: 1.6;
 }
+
+.pitch {
+  margin-top: 36px;
+}
+.pitch textarea {
+  width: 100%;
+  min-height: 360px;
+  line-height: 1.6;
+  resize: vertical;
+}
