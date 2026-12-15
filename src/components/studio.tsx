@@ -37,6 +37,7 @@ import {
   Sun,
   Moon,
   Handshake,
+  Tag,
 } from "lucide-react";
 import {
   Dataset,
@@ -65,6 +66,7 @@ import {
 import { PublishedPlatforms, ObservationHistory } from "./published-platforms";
 import { MonthlyReport, PeriodCards, TopOrganic } from "./insights";
 import { BrandDeals } from "./brand-deals";
+import { RateCard } from "./rate-card";
 import { ReelStrip } from "./reel-strip";
 import { tone } from "@/lib/utils";
 import { categoryStats, isBreakout, median, perThousand } from "@/lib/insights";
@@ -84,6 +86,7 @@ const pages = [
   { slug: "published", name: "Published content", icon: Clapperboard },
   { slug: "performance", name: "Performance tracker", icon: TrendingUp },
   { slug: "deals", name: "Brand deals", icon: Handshake },
+  { slug: "rates", name: "Rate card", icon: Tag },
   { slug: "settings", name: "Settings", icon: Settings },
 ];
 const mobileSlugs = ["dashboard", "pipeline", "ideas", "published"];
@@ -841,6 +844,7 @@ export default function Studio() {
                     published: "Published content",
                     performance: "Performance tracker",
                     deals: "Brand deals",
+                    rates: "Rate card",
                     settings: "Workspace settings",
                   } as Record<string, string>
                 )[path] || "A little more intentional."}
@@ -864,6 +868,8 @@ export default function Studio() {
                         "Review observations by date and correct the details in one place.",
                       deals:
                         "Track fees, deliverables and what each sponsored video returned.",
+                      rates:
+                        "What to charge per sponsored video, worked out from your recent views.",
                       settings: "Your workspace, connected and considered.",
                     } as Record<string, string>
                   )[path]
@@ -2137,6 +2143,13 @@ export default function Studio() {
                     snapshots={dataset.snapshots}
                     writable={canWrite}
                     onSave={(record) => save("deals", record, dataset, false)}
+                  />
+                )}
+                {path === "rates" && (
+                  <RateCard
+                    videos={dataset.videos}
+                    snapshots={dataset.snapshots}
+                    followers={dataset.settings[0] ?? {}}
                   />
                 )}
                 {path === "settings" && (

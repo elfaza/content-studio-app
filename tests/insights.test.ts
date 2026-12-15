@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validate, type RecordData } from "../src/lib/domain";
+import { rateRange } from "../src/lib/rate-card";
 import {
   categoryStats,
   currentRows,
@@ -90,6 +91,23 @@ describe("organic ranking", () => {
     expect(top.map((t) => t.video.id)).toEqual(["c", "a"]);
     expect(excluded.map((e) => e.video.id)).toEqual(["e", "d", "b"]);
     expect(organicTop(tagged, rows, "Instagram", 0).top).toEqual([]);
+  });
+});
+
+describe("rate card", () => {
+  const vids = ["a", "b", "c", "d"].map((id, i) =>
+    row({ id, title: id, igDate: "2026-12-0" + (i + 1) }),
+  );
+  const rows = [1000, 2000, 3000, 9000].map((v, i) =>
+    snap(["a", "b", "c", "d"][i], { views: String(v) }),
+  );
+  it("prices the median of recent organic views and respects the floor", () => {
+    const r = rateRange(vids, rows, "Instagram", 60, "2026-12-10")!;
+    expect(r).toMatchObject({ typical: 2500, sample: 4, low: 225000, high: 375000 });
+    const small = rateRange(vids, [snap("a", { views: "100" })], "Instagram", 60, "2026-12-10")!;
+    expect(small.low).toBe(150000);
+    expect(rateRange(vids, rows, "TikTok", 60, "2026-12-10")).toBeNull();
+    expect(rateRange(vids, rows, "Instagram", 1, "2026-12-30")).toBeNull();
   });
 });
 
