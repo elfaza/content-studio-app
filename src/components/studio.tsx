@@ -867,7 +867,7 @@ export default function Studio() {
                       performance:
                         "Review observations by date and correct the details in one place.",
                       deals:
-                        "Track fees, deliverables and what each sponsored video returned.",
+                        "Follow each brand from pitch to payment, and see what each sponsored video returned.",
                       rates:
                         "What to charge per sponsored video, worked out from your recent views.",
                       settings: "Your workspace, connected and considered.",

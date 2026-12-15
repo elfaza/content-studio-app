@@ -168,7 +168,7 @@ describe("insights", () => {
       fee: "250000",
       boostedViews: "500",
       dueDate: "2026-12-05",
-      status: "Agreed",
+      status: "Deal",
     });
     expect(dealStats(deal, rows, "2026-12-10")).toMatchObject({
       views: 2500,
@@ -184,6 +184,10 @@ describe("insights", () => {
     ).toBeNull();
     expect(sponsorComparison(rows, [deal])[0].paid.medianViews).toBe(3000);
     expect(sponsorComparison(rows, [])).toEqual([]);
+    // A pitch that is not agreed yet has no delivery and is not sponsored work.
+    const pitch = { ...deal, status: "In review" };
+    expect(dealStats(pitch, rows, "2026-12-10").delivery).toBe("");
+    expect(sponsorComparison(rows, [pitch])).toEqual([]);
   });
   it("builds a monthly report with safe cells", () => {
     const csv = monthlyReportCsv(
@@ -194,7 +198,7 @@ describe("insights", () => {
         row({
           brand: "=X()",
           dueDate: "2026-12-20",
-          status: "Agreed",
+          status: "Deal",
           fee: "1",
         }),
       ],
@@ -207,7 +211,7 @@ describe("insights", () => {
   it("validates a deal and keeps skip rate on a snapshot", () => {
     expect(() => validate("deals", { brand: "" })).toThrow();
     expect(validate("deals", { brand: "B", fee: "10" }).status).toBe(
-      "Negotiating",
+      "Pitching",
     );
     expect(
       validate("snapshots", {

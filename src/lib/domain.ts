@@ -256,13 +256,24 @@ export const settingsSchema = z.object({
   igFollowers: numeric,
   tiktokFollowers: numeric,
 });
+// Pitching → In review → Negotiating → Deal → Delivered → Paid; Declined and
+// Cancelled are the ways out. Only Deal and later count as sponsored work.
 export const dealStatuses = [
+  "Pitching",
+  "In review",
   "Negotiating",
-  "Agreed",
+  "Deal",
   "Delivered",
   "Paid",
+  "Declined",
   "Cancelled",
 ] as const;
+export const openDealStatuses: string[] = [
+  "Pitching",
+  "In review",
+  "Negotiating",
+];
+export const committedDealStatuses: string[] = ["Deal", "Delivered", "Paid"];
 export const dealSchema = z.object({
   ...identity,
   brand: z.string().trim().min(1).max(250),
@@ -272,7 +283,10 @@ export const dealSchema = z.object({
   dueDate: optionalDate,
   deliveredDate: optionalDate,
   boostedViews: numeric,
-  status: z.enum(dealStatuses).default("Negotiating"),
+  contact: text,
+  pitchedDate: optionalDate,
+  followUpDate: optionalDate,
+  status: z.enum(dealStatuses).default("Pitching"),
   notes: text,
 });
 export function validate(

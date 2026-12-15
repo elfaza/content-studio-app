@@ -1,6 +1,12 @@
 "use client";
 import { useState } from "react";
-import { dealStatuses, today, type RecordData } from "@/lib/domain";
+import {
+  committedDealStatuses,
+  dealStatuses,
+  openDealStatuses,
+  today,
+  type RecordData,
+} from "@/lib/domain";
 import { currentRows, dealStats, sponsorComparison } from "@/lib/insights";
 import { Dialog } from "./ui/dialog";
 
@@ -16,11 +22,34 @@ const count = (value: number | null) =>
 
 const fields = [
   ["brand", "Brand", "text"],
+  ["contact", "Contact person", "text"],
   ["fee", "Fee (Rp)", "number"],
+  ["pitchedDate", "Pitched on", "date"],
+  ["followUpDate", "Follow up on", "date"],
   ["dueDate", "Due date", "date"],
   ["deliveredDate", "Delivered date", "date"],
   ["boostedViews", "Boosted (paid) views", "number"],
 ] as const;
+// The next step from each stage; a lost deal has none.
+const next: Record<string, string> = {
+  Pitching: "In review",
+  "In review": "Negotiating",
+  Negotiating: "Deal",
+  Deal: "Delivered",
+  Delivered: "Paid",
+};
+const stageFilters: [string, readonly string[]][] = [
+  ["All", dealStatuses],
+  ["Pitching", ["Pitching"]],
+  ["In review", ["In review"]],
+  ["Negotiating", ["Negotiating"]],
+  ["Deal", ["Deal"]],
+  ["Delivered", ["Delivered"]],
+  ["Paid", ["Paid"]],
+  ["Closed", ["Declined", "Cancelled"]],
+];
+const sumFees = (deals: RecordData[]) =>
+  deals.reduce((total, d) => total + (Number(d.fee) || 0), 0);
 
 export function BrandDeals({
   deals,
@@ -38,21 +67,46 @@ export function BrandDeals({
   const [draft, setDraft] = useState<Record<string, string> | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [filter, setFilter] = useState("All");
   const rows = currentRows(snapshots);
-  const active = deals.filter((d) => d.status !== "Cancelled");
-  const fees = active
-    .map((d) => Number(d.fee))
-    .filter((n) => Number.isFinite(n) && n > 0);
   const compare = sponsorComparison(rows, deals);
+  const open = deals.filter((d) => openDealStatuses.includes(d.status));
+  const committed = deals.filter((d) =>
+    committedDealStatuses.includes(d.status),
+  );
+  const shown = (stageFilters.find(([name]) => name === filter) ??
+    stageFilters[0])[1];
+  const list = deals
+    .filter((d) => shown.includes(d.status))
+    .sort(
+      (a, b) =>
+        dealStatuses.indexOf(a.status as (typeof dealStatuses)[number]) -
+        dealStatuses.indexOf(b.status as (typeof dealStatuses)[number]),
+    );
   const set = (key: string, value: string) =>
     setDraft((previous) => ({ ...previous, [key]: value }));
+  const advance = async (deal: RecordData) => {
+    setError("");
+    const status = next[deal.status];
+    try {
+      await onSave({
+        ...deal,
+        status,
+        ...(status === "Delivered" && !deal.deliveredDate
+          ? { deliveredDate: today() }
+          : {}),
+      });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save");
+    }
+  };
 
   return (
     <section aria-label="Brand deals">
       <div className="section-top">
         <p className="muted small">
-          {active.length} active {active.length === 1 ? "deal" : "deals"} ·{" "}
-          {rupiah(fees.reduce((a, b) => a + b, 0))} in fees
+          {open.length} in the pitch pipeline ({rupiah(sumFees(open))}) ·{" "}
+          {committed.length} agreed or done ({rupiah(sumFees(committed))})
         </p>
         <button
           type="button"
@@ -60,52 +114,106 @@ export function BrandDeals({
           disabled={!writable}
           onClick={() => {
             setError("");
-            setDraft({ status: "Negotiating" });
+            setDraft({ status: "Pitching", pitchedDate: today() });
           }}
         >
           Add deal
         </button>
       </div>
-      {!deals.length && (
-        <p className="panel muted">
-          No brand deals yet. Add one and link its video to see cost per view
-          and cost per engagement.
+      <div className="deal-stages" role="group" aria-label="Filter by stage">
+        {stageFilters.map(([name, statuses]) => (
+          <button
+            type="button"
+            key={name}
+            className={"chip" + (filter === name ? " active" : "")}
+            aria-pressed={filter === name}
+            onClick={() => setFilter(name)}
+          >
+            {name}{" "}
+            <span className="muted">
+              {deals.filter((d) => statuses.includes(d.status)).length}
+            </span>
+          </button>
+        ))}
+      </div>
+      {error && !draft && (
+        <p className="error" role="alert">
+          {error}
         </p>
       )}
-      {deals.map((deal) => {
+      {!deals.length && (
+        <p className="panel muted">
+          No brand deals yet. Add a brand when you send a pitch, then move it
+          forward as they reply. Link its video once it is posted to see cost
+          per view and cost per engagement.
+        </p>
+      )}
+      {deals.length > 0 && !list.length && (
+        <p className="panel muted">No deals in this stage.</p>
+      )}
+      {list.map((deal) => {
         const stats = dealStats(deal, rows, today());
         const video = videos.find((v) => v.id === deal.videoId);
+        const isOpen = openDealStatuses.includes(deal.status);
+        const followUp =
+          isOpen && deal.followUpDate && deal.followUpDate <= today();
         return (
           <article className="panel tracker-row" key={deal.id}>
             <div className="tracker-row-top">
               <div>
                 <h3>{deal.brand}</h3>
                 <p className="small muted">
-                  {deal.status} · {video?.title || "No video linked"}
+                  <span className="chip static">{deal.status}</span>
+                  {deal.contact ? ` · ${deal.contact}` : ""}
+                  {video ? ` · ${video.title}` : ""}
                   {deal.dueDate ? ` · due ${deal.dueDate}` : ""}
                 </p>
               </div>
-              <button
-                type="button"
-                className="button outline"
-                disabled={!writable}
-                aria-label={"Edit deal: " + deal.brand}
-                onClick={() => {
-                  setError("");
-                  setDraft({ ...deal });
-                }}
-              >
-                Edit
-              </button>
+              <div className="button-group">
+                {next[deal.status] && (
+                  <button
+                    type="button"
+                    className="button primary"
+                    disabled={!writable}
+                    onClick={() => advance(deal)}
+                  >
+                    Move to {next[deal.status]}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="button outline"
+                  disabled={!writable}
+                  aria-label={"Edit deal: " + deal.brand}
+                  onClick={() => {
+                    setError("");
+                    setDraft({ ...deal });
+                  }}
+                >
+                  Edit
+                </button>
+              </div>
             </div>
             <dl className="platform-metrics">
-              {[
-                ["Fee", rupiah(Number(deal.fee) || null)],
-                ["Organic views", count(stats.views)],
-                ["Cost per view", rupiah(stats.cpv, 1)],
-                ["Cost per engagement", rupiah(stats.cpe)],
-                ["Delivery", stats.delivery || "—"],
-              ].map(([label, value]) => (
+              {(isOpen || !committedDealStatuses.includes(deal.status)
+                ? [
+                    ["Fee", rupiah(Number(deal.fee) || null)],
+                    ["Pitched", deal.pitchedDate || "—"],
+                    [
+                      "Follow up",
+                      followUp
+                        ? `${deal.followUpDate} · due now`
+                        : deal.followUpDate || "—",
+                    ],
+                  ]
+                : [
+                    ["Fee", rupiah(Number(deal.fee) || null)],
+                    ["Organic views", count(stats.views)],
+                    ["Cost per view", rupiah(stats.cpv, 1)],
+                    ["Cost per engagement", rupiah(stats.cpe)],
+                    ["Delivery", stats.delivery || "—"],
+                  ]
+              ).map(([label, value]) => (
                 <div key={label}>
                   <dt>{label}</dt>
                   <dd>{value}</dd>
@@ -115,6 +223,7 @@ export function BrandDeals({
             {deal.deliverables && (
               <p className="small muted">{deal.deliverables}</p>
             )}
+            {deal.notes && <p className="small muted">{deal.notes}</p>}
           </article>
         );
       })}
@@ -179,6 +288,17 @@ export function BrandDeals({
             }}
           >
             <div className="form-grid">
+              <label className="field full">
+                <span>Status</span>
+                <select
+                  value={draft.status}
+                  onChange={(e) => set("status", e.target.value)}
+                >
+                  {dealStatuses.map((status) => (
+                    <option key={status}>{status}</option>
+                  ))}
+                </select>
+              </label>
               {fields.map(([key, label, type]) => (
                 <label className="field" key={key}>
                   <span>{label}</span>
@@ -192,17 +312,6 @@ export function BrandDeals({
                   />
                 </label>
               ))}
-              <label className="field">
-                <span>Status</span>
-                <select
-                  value={draft.status}
-                  onChange={(e) => set("status", e.target.value)}
-                >
-                  {dealStatuses.map((status) => (
-                    <option key={status}>{status}</option>
-                  ))}
-                </select>
-              </label>
               <label className="field full">
                 <span>Published video</span>
                 <select

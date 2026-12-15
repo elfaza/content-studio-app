@@ -94,6 +94,28 @@ test("a top organic video opens its latest performance for editing", async ({
   await expect(dialog).toContainText("Performance ·");
   await expect(dialog.getByLabel("Views", { exact: true })).toBeVisible();
 });
+test("a brand deal moves from pitching through review to a deal", async ({
+  page,
+}) => {
+  const brand = "Pitch brand " + Date.now();
+  await page.goto("/deals");
+  await page
+    .getByLabel("Workspace password")
+    .fill(process.env.E2E_PASSWORD || "content-studio-local-2026");
+  await page.getByRole("button", { name: "Enter your studio" }).click();
+  await page.getByRole("button", { name: "Add deal" }).click();
+  await page.getByLabel("Brand", { exact: true }).fill(brand);
+  await page.getByRole("button", { name: "Save deal" }).click();
+  const card = page.locator("article", { hasText: brand });
+  await expect(card).toContainText("Pitching");
+  await card.getByRole("button", { name: "Move to In review" }).click();
+  await expect(card).toContainText("In review");
+  await card.getByRole("button", { name: "Move to Negotiating" }).click();
+  await card.getByRole("button", { name: "Move to Deal" }).click();
+  await expect(card).toContainText("Delivery");
+  await page.getByRole("button", { name: /^Deal\s+\d/ }).click();
+  await expect(card).toBeVisible();
+});
 test("mobile navigation and idea capture remain usable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dashboard");
@@ -142,6 +164,8 @@ test("all workspace pages render on desktop and mobile", async ({ page }) => {
     "published",
     "analytics",
     "performance",
+    "deals",
+    "rates",
     "settings",
   ]) {
     await page.goto("/" + path);
@@ -162,6 +186,8 @@ test("all workspace pages render on desktop and mobile", async ({ page }) => {
     "published",
     "analytics",
     "performance",
+    "deals",
+    "rates",
     "settings",
   ]) {
     await page.goto("/" + path);

@@ -1,6 +1,7 @@
 // Derived numbers for Analytics, the monthly report and brand deals.
 // Nothing here is stored; a blank stays unknown and is never counted as 0.
 import {
+  committedDealStatuses,
   dayAdd,
   engagement,
   latest,
@@ -181,15 +182,17 @@ export function dealStats(
       ["likes", "comments", "shares", "saves"].map((k) => number(s[k])),
     ),
   );
-  const delivery = !deal.dueDate
-    ? ""
-    : deal.deliveredDate
-      ? deal.deliveredDate <= deal.dueDate
-        ? "On time"
-        : "Delivered late"
-      : deal.dueDate < todayDate && deal.status !== "Cancelled"
-        ? "Overdue"
-        : "Not due yet";
+  // Only agreed work has a delivery to track; a pitch or a lost deal has none.
+  const delivery =
+    !deal.dueDate || !committedDealStatuses.includes(deal.status)
+      ? ""
+      : deal.deliveredDate
+        ? deal.deliveredDate <= deal.dueDate
+          ? "On time"
+          : "Delivered late"
+        : deal.dueDate < todayDate
+          ? "Overdue"
+          : "Not due yet";
   return {
     views,
     engagements,
@@ -201,7 +204,9 @@ export function dealStats(
 
 export function sponsorComparison(rows: RecordData[], deals: RecordData[]) {
   const sponsored = new Set(
-    deals.filter((d) => d.status !== "Cancelled").map((d) => d.videoId),
+    deals
+      .filter((d) => committedDealStatuses.includes(d.status))
+      .map((d) => d.videoId),
   );
   return platforms.flatMap((platform) => {
     const group = (paid: boolean) => {

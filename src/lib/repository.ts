@@ -85,6 +85,9 @@ const extraHeaders = {
     "boostedViews",
     "status",
     "notes",
+    "contact",
+    "pitchedDate",
+    "followUpDate",
   ],
 };
 const metadataHeaders = ["id", "entity", "fingerprint", "anchor", "extras"];
