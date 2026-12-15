@@ -567,6 +567,8 @@ export default function Editor({
             {field("categories", "Default categories · comma separated")}
             {field("theme", "Theme", ["dark", "light"])}
             {field("timezone", "Timezone", ["Asia/Jakarta"])}
+            {field("igFollowers", "Instagram followers")}
+            {field("tiktokFollowers", "TikTok followers")}
           </>
         )}
       </div>

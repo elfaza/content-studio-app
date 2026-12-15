@@ -64,7 +64,16 @@ const extraHeaders = {
     "status",
     "notes",
   ],
-  settings: ["id", "creator", "platform", "categories", "theme", "timezone"],
+  settings: [
+    "id",
+    "creator",
+    "platform",
+    "categories",
+    "theme",
+    "timezone",
+    "igFollowers",
+    "tiktokFollowers",
+  ],
   deals: [
     "id",
     "brand",

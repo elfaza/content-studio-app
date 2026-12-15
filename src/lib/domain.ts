@@ -253,6 +253,8 @@ export const settingsSchema = z.object({
   categories: text,
   theme: z.enum(["dark", "light"]).default("dark"),
   timezone: z.literal("Asia/Jakarta").default("Asia/Jakarta"),
+  igFollowers: numeric,
+  tiktokFollowers: numeric,
 });
 export const dealStatuses = [
   "Negotiating",

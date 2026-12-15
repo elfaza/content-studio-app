@@ -1104,6 +1104,22 @@ export default function Studio() {
                     <h2 className="totals-heading">
                       {analyticsPlatform} analytics
                     </h2>
+                    {(() => {
+                      const followers =
+                        dataset.settings[0]?.[
+                          analyticsPlatform === "TikTok"
+                            ? "tiktokFollowers"
+                            : "igFollowers"
+                        ];
+                      return followers ? (
+                        <p className="small">
+                          <strong>{Number(followers).toLocaleString("en")}</strong>{" "}
+                          <span className="muted">
+                            {analyticsPlatform} followers
+                          </span>
+                        </p>
+                      ) : null;
+                    })()}
                     <p className="muted small">
                       Totals for every video recorded in this range.{" "}
                       <Link href="/performance" className="text-link">
@@ -2232,6 +2248,11 @@ export default function Studio() {
                         <p className="small muted">
                           Default platforms:{" "}
                           {dataset.settings[0]?.platform || "All"}
+                        </p>
+                        <p className="small muted">
+                          Followers: Instagram{" "}
+                          {dataset.settings[0]?.igFollowers || "—"} · TikTok{" "}
+                          {dataset.settings[0]?.tiktokFollowers || "—"}
                         </p>
                         <p className="small muted">
                           Categories:{" "}

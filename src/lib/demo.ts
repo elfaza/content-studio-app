@@ -207,6 +207,8 @@ export function demoData(): Dataset {
         categories: "Running, Cycling, Daily Routine, Family, Lifestyle",
         theme: "light",
         timezone: "Asia/Jakarta",
+        igFollowers: "320",
+        tiktokFollowers: "239",
       }),
     ],
   };
